@@ -1,0 +1,157 @@
+# Plan de développement du mod (nom à définir)
+
+Statut : v2, décisions prises. Règle de tranchage : **le choix le plus simple et le plus performant**.
+Identifiant de travail : `logimod` (package `fr.perret.logimod`). Renommage libre tant que rien n'est publié ; nom définitif avant la première release.
+
+## 1. Vision
+
+Stockage, logistique (tuyaux d'items et de fluides) et automatisation modulaires, sans la complexité d'AE2.
+« Sans la complexité d'AE2 » se traduit par : **pas d'énergie, pas de canaux, pas d'autocraft récursif planifié** ; la Centrale est limitée en nombre d'inventaires selon son tier.
+Risque / récompense : chaque raccourci a une contrepartie (consommation, débit, risque physique).
+Extensibilité : un matériau = un fichier JSON de data pack, sans code.
+
+## 2. Décision structurante : un bloc par type, le matériau est une donnée
+
+- Blocs enregistrés : `chest`, `linked_chest`, `furnace`, `item_pipe`, `fluid_pipe`, `crafting_table`, `central`, plus les modules et outils.
+- Le matériau est stocké dans le BlockEntity (bloc posé) et dans un composant d'item `logimod:material` (item).
+- Les matériaux forment un **registre dynamique synchronisé** (chargé depuis les data packs, envoyé au client) :
+  `data/<namespace>/logimod/material/<id>.json`
+
+```json
+{
+  "color": "#D8D8D8",
+  "hardness": 5.0,
+  "chest":   { "slots": 54, "module_slots": 2 },
+  "furnace": { "speed": 1.5, "fuel_multiplier": 1.4, "module_slots": 2 },
+  "pipe":    { "interval_ticks": 10, "ticks_per_block": 0.2, "items_per_op": 8 },
+  "craft_table": { "recipes": 3, "cooldown_ticks": 20 }
+}
+```
+
+- Une section absente = le matériau n'existe pas pour ce type (ex. cuir : `chest` seulement).
+- Toutes les valeurs d'équilibrage vivent là. Aucun fichier de config d'équilibrage. Un serveur peut tout rééquilibrer par data pack.
+- Recettes : JSON vanilla dont le résultat porte le composant `material` (générées par datagen pour nos matériaux ; un mod tiers ou un data pack ajoute la sienne).
+- Matériaux fournis : cuir, fer, or, diamant, netherite. Ingrédients via tags conventionnels `c:` uniquement.
+
+### Rendu et textures
+
+- **Coffre** : rendu par BER (comme le coffre vanilla). Texture cherchée dans l'ordre :
+  1. `assets/<namespace>/textures/entity/chest/<material>.png` → **texture personnalisée** par matériau (la nôtre ou celle d'un resource pack / mod tiers) ;
+  2. sinon texture de base en niveaux de gris teintée par `color`.
+- **Four** : même principe que le coffre, rendu par BER (le nombre de fours reste faible, coût négligeable). Texture `assets/<namespace>/textures/entity/furnace/<material>.png` (+ `<material>_lit.png` allumé) si présente, sinon base teintée (`base.png` / `base_lit.png`). Format : planche 48×16, faces [avant | côté | dessus].
+- **Coffre** : format d'entité du coffre vanilla (64×64), base `entity/chest/base.png`.
+- **Tuyaux** : un modèle JSON simple, texture en niveaux de gris + overlay teinté par `color` (`BlockColor` / `ItemColor`). Pas de texture par matériau (il y en a des centaines dans un monde, on garde le rendu statique).
+- Résultat : 1 texture de référence par type de bloc + les textures de coffre et de four qu'on a envie de dessiner.
+
+## 3. Contenu
+
+### 3.1 Coffres
+- Tiers par matériau. **Pas de double coffre** (un tier de plus le remplace).
+- Au-delà de 54 slots : pagination (le menu remappe les slots visibles de la page courante côté serveur).
+- Renommage (enclume ou GUI). Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
+- Slots de modules présents dès la phase 1 (tri, filtre, compaction arrivent plus tard).
+- Inventaire exposé en `WorldlyContainer` : compatible hoppers et mods tiers sans code spécifique.
+
+### 3.2 Coffres liés
+- Craft endgame. Une paire partage **un inventaire stocké dans `SavedData`** (identifié par un ID de lien), pas dans les chunks.
+- Conséquences gratuites : fonctionne entre dimensions et avec l'autre moitié non chargée, sans forceload.
+- Outil de liaison : clic droit A puis B. Le lien mémorise les deux positions + dimension.
+- Casser un coffre lié rompt le lien : l'inventaire reste dans l'autre coffre (devenu coffre simple de même capacité). Casser le dernier lâche le contenu au sol. Un coffre lié cassé redevient un item non lié : impossible de « transporter » un lien.
+
+### 3.3 Fours
+- Tiers : `speed` plus élevé, `fuel_multiplier` plus élevé. Plus de `module_slots` aux tiers hauts.
+- Modules (tier en composant d'item) :
+  - Vitesse / rendement : déplacent le ratio vitesse / consommation.
+  - Duplication : chance de doubler le résultat des items du tag `c:ores` et `c:raw_materials` (garantie au tier max). Ne s'applique pas aux sorties de compaction ou de craft.
+  - Réservoir à lave (phase 4) : le four consomme de la lave en fluide.
+- Utilise le type de recette `smelting` vanilla : compatible avec les recettes des autres mods.
+
+### 3.4 Tuyaux d'items
+- **Transfert direct à intervalle**, pas d'items simulés en transit.
+  - Graphe du réseau mis en cache, recalculé seulement quand un tuyau est posé / cassé / reconfiguré.
+  - Toutes les `interval` ticks, une entrée envoie `items_per_op` items vers une sortie.
+  - `interval = interval_ticks + distance × ticks_per_block × malus_formes`, avec `ticks_per_block > 0` à tous les tiers : jamais instantané sur longue distance.
+  - Le tier d'un trajet = le tier le plus bas du chemin.
+- Formes : droit, coudé, pont (traverse un autre tuyau sans s'y connecter). Le pont compte comme 2 blocs de distance.
+- Connexions automatiques ; outil de configuration par face : entrée / sortie / désactivée.
+- Inventaires d'autres mods atteints via l'API du loader (capability NeoForge, Transfer API Fabric) derrière une interface `ItemTarget` de `common`.
+- Chunk déchargé : le réseau ne transfère pas vers une destination non chargée (pas de forceload).
+
+### 3.5 Tuyaux de fluides
+- Unité interne : mB (1000 = 1 seau). Conversion en droplets dans l'adaptateur Fabric (× 81).
+- **Un réseau = un seul fluide.** Si un fluide incompatible (eau + lave) entre : le réseau passe à l'état obstrué (bloc d'obsidienne dans le tuyau), à casser pour nettoyer.
+- Sortie vers l'air : pose un bloc source pour 1000 mB consommés (pas de fluide infini). Sortie bloquée : le fluide reste dans le tuyau.
+- Chaudrons : remplissage / vidange (eau, lave). Alimente le module réservoir à lave des fours.
+
+### 3.6 Centrale
+- Accès aux inventaires du réseau de tuyaux auquel elle est connectée.
+- **Limite : nombre d'inventaires connectés selon son tier** (valeur dans le JSON de matériau, section `central`).
+- Recherche, tri (mod, nom, quantité), sélecteur de coffres (nom + couleur du matériau).
+- Modules : Fours (état des cuissons), Auto-craft (déclenche les tables de craft connectées).
+
+### 3.7 Tables de craft automatisées
+- Le tuyau traverse la table. Un module « recette » (item) porte la recette assignée : on change le module, pas la table.
+- `recipes` par tier = nombre de modules recette, exécutés en séquence.
+- Un craft par `cooldown_ticks`, réduit par les modules de vitesse.
+- Pas de planification récursive : la table crafte ce qu'elle peut avec ce qui arrive.
+
+### 3.8 Livre-guide et tutoriels
+- Patchouli : une page écrite à la fin de chaque phase (JSON). Ouverture contextuelle shift + clic droit.
+- Scènes Ponder en phase 8. Disponibilité de la bibliothèque Ponder sur NeoForge **et** Fabric 1.21.1 à vérifier avant ; si absente sur un loader, scènes réservées à l'autre.
+
+## 4. Architecture
+
+- **Template MultiLoader** (`common` / `neoforge` / `fabric`), pas d'Architectury : aucune dépendance runtime pour les joueurs.
+- Minecraft 1.21.1, Java 21, mappings Mojang + Parchment.
+- `common` : toute la logique. Les loaders n'ont que : points d'entrée, enregistrement du registre dynamique, exposition des inventaires/fluides, menus avec données supplémentaires.
+- Différences de loader derrière `Services` (ServiceLoader du template). Une interface n'est créée que si elle a deux implémentations (une par loader).
+- Logique pure (graphe, débit, pagination) sans types Minecraft → tests JUnit.
+- Comportement en monde → GameTests (NeoForge + Fabric), lancés sans écran en CI.
+- Datagen (côté NeoForge, sortie dans `common/src/generated`) : modèles, loot tables, recettes, tags, langues `en_us` / `fr_fr`.
+- Réseau : payloads `CustomPacketPayload` vanilla.
+- Pas de bibliothèque de config. Seul réglage client éventuel (distance d'affichage des noms) ajouté si demandé.
+
+## 5. Phases
+
+Une phase = un livrable jouable, GameTests verts, testé en jeu, page Patchouli écrite.
+
+| Phase | Contenu | Sortie |
+|---|---|---|
+| 0 | Template MultiLoader, registre dynamique `material`, un bloc de test teinté, datagen, harnais GameTest, CI | Le mod démarre sur les deux loaders, un matériau en data pack change la couleur du bloc |
+| 1 | Coffres : tiers, pagination, renommage + affichage, slots de modules vides, textures personnalisées | Les coffres remplacent le vanilla |
+| 2 | Tuyaux d'items : graphe, débit, formes, outil de configuration | Réseau coffre → coffre fiable (phase la plus testée) |
+| 3 | Fours : tiers, modules vitesse / rendement / duplication | Fours modulaires jouables |
+| 4 | Fluides : tuyaux, obstruction, déversement, chaudrons, module lave | Ferme à lave → four |
+| 5 | Coffres liés | Paire liée, rupture, inter-dimensions |
+| 6 | Centrale : recherche, filtres, sélecteur, module fours | Terminal |
+| 7 | Tables de craft + module auto-craft | Chaîne de craft automatique |
+| 8 | Ponder, bouton « Voir la démonstration », intégration JEI / EMI | Contenu pédagogique |
+| 9 | Documentation du format matériau + exemple de data pack tiers | Extensibilité documentée |
+| 10 | Portage 26.x : **une branche git par version de Minecraft**, cherry-pick des correctifs. 1.20.1 seulement si demandé | Version 26.x |
+
+## 6. Règles anti-abus (à tester en GameTest)
+
+- Duplication du four : uniquement sur `c:ores` / `c:raw_materials`.
+- Compaction : uniquement des recettes 3×3 / 2×2 réversibles sans gain.
+- Déversement de fluide : 1000 mB par bloc source posé ; un tuyau ne pompe jamais un bloc source du monde.
+- Coffre lié : contenu jamais dupliqué ni perdu à la rupture (voir 3.2).
+- Tuyaux : aucun transfert vers un chunk déchargé.
+
+## 7. Assets
+
+- 1 texture de référence en niveaux de gris par type de bloc (16×16, Aseprite) + overlay teinté.
+- Textures de coffre et de four par matériau : optionnelles, dessinées à la main quand on veut.
+- Modèles JSON simples ; Claude peut les écrire, retouche Blockbench si besoin.
+- Placeholders acceptés : le code ne dépend pas des textures finales.
+
+## 8. Risques
+
+- Graphe de tuyaux (phase 2) : cohérence à la pose / casse / déchargement de chunk. Mitigation : graphe recalculé sur événement, tests unitaires + GameTests.
+- Adaptateurs NeoForge / Fabric : maintenus minces, un seul point d'entrée par API.
+- Ponder / Patchouli : disponibilité à vérifier avant la phase 8 ; le mod fonctionne sans.
+- 26.x : postérieur aux connaissances de Claude, lire les sources au moment du portage.
+
+## 9. Publication
+
+- Licence MIT.
+- Modrinth + CurseForge, publication automatisée depuis la CI au moment de la première release (pas avant).
