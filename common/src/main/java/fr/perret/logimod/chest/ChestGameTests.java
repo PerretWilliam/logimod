@@ -5,6 +5,7 @@ import fr.perret.logimod.material.Material;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModItems;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -14,6 +15,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -123,6 +126,26 @@ public final class ChestGameTests {
         helper.assertFalse(menu.getSlot(firstModuleSlot + 1).isActive(), "second module slot is hidden");
         helper.assertFalse(
                 menu.getSlot(firstModuleSlot).mayPlace(new ItemStack(Items.DIAMOND)), "diamond is not a module");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void explosionResistanceComesFromMaterial(GameTestHelper helper) {
+        chest(helper, BOTTOM, "obsidian");
+        chest(helper, TOP, "leather");
+        var level = helper.getLevel();
+        var explosion = new Explosion(level, null, 0, 0, 0, 1.0F, false, Explosion.BlockInteraction.KEEP);
+        var calculator = new ExplosionDamageCalculator();
+
+        // The calculator is what explosions query: this goes through the NeoForge hook or the Fabric mixin.
+        for (var entry : Map.of(BOTTOM, 1200.0F, TOP, 2.5F).entrySet()) {
+            BlockPos pos = helper.absolutePos(entry.getKey());
+            float resistance = calculator
+                    .getBlockExplosionResistance(
+                            explosion, level, pos, level.getBlockState(pos), level.getFluidState(pos))
+                    .orElseThrow();
+            helper.assertValueEqual(resistance, entry.getValue(), "explosion resistance at " + entry.getKey());
+        }
         helper.succeed();
     }
 }

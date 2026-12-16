@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceKey;
  * {
  *   "color": "#RRGGBB",          // tint of the grayscale textures
  *   "hardness": 5.0,             // mining time of every block made of this material
+ *   "blast_resistance": 1200.0,  // optional, defaults to the hardness (obsidian: 1200)
  *   "chest": {                   // optional: no section, no chest of this material
  *     "slots": 54,               // multiple of 9; above 54 the chest is paginated
  *     "module_slots": 2          // 0 to 4
@@ -28,7 +29,7 @@ import net.minecraft.resources.ResourceKey;
  *
  * <p>The name shown in game is the translation key {@code material.<namespace>.<id>}, falling back to the id.
  */
-public record Material(int color, float hardness, Optional<Chest> chest) {
+public record Material(int color, float hardness, Optional<Float> blastResistance, Optional<Chest> chest) {
     public static final ResourceKey<Registry<Material>> REGISTRY =
             ResourceKey.createRegistryKey(LogiMod.id("material"));
     public static final int DEFAULT_COLOR = 0xFFFFFF;
@@ -44,8 +45,16 @@ public record Material(int color, float hardness, Optional<Chest> chest) {
     public static final Codec<Material> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     COLOR_CODEC.fieldOf("color").forGetter(Material::color),
                     Codec.floatRange(0.0F, Float.MAX_VALUE).fieldOf("hardness").forGetter(Material::hardness),
+                    Codec.floatRange(0.0F, Float.MAX_VALUE)
+                            .optionalFieldOf("blast_resistance")
+                            .forGetter(Material::blastResistance),
                     Chest.CODEC.optionalFieldOf("chest").forGetter(Material::chest))
             .apply(instance, Material::new));
+
+    /** Resistance to explosions; defaults to the hardness, as for vanilla blocks built with a single strength. */
+    public float explosionResistance() {
+        return blastResistance.orElse(hardness);
+    }
 
     public static Optional<Material> resolve(RegistryAccess registries, ResourceKey<Material> key) {
         return registries.registry(REGISTRY).flatMap(registry -> registry.getOptional(key));

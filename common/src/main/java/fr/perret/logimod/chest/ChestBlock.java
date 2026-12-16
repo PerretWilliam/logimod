@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -118,6 +119,16 @@ public class ChestBlock extends BaseEntityBlock {
         }
         int divider = player.hasCorrectToolForDrops(state) ? 30 : 100;
         return player.getDestroySpeed(state) / hardness / divider;
+    }
+
+    /**
+     * Explosion resistance of the material. Overrides {@code IBlockExtension#getExplosionResistance} on NeoForge (same
+     * signature, so no {@code @Override} in common code); called by a mixin on Fabric.
+     */
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+        return level.getBlockEntity(pos) instanceof ChestBlockEntity chest
+                ? chest.material().map(Material::explosionResistance).orElse(getExplosionResistance())
+                : getExplosionResistance();
     }
 
     @Override

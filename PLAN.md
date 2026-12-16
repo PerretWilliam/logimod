@@ -21,6 +21,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 {
   "color": "#D8D8D8",
   "hardness": 5.0,
+  "blast_resistance": 5.0,
   "chest":   { "slots": 54, "module_slots": 2 },
   "furnace": { "speed": 1.5, "fuel_multiplier": 1.4, "module_slots": 2 },
   "pipe":    { "interval_ticks": 10, "ticks_per_block": 0.2, "items_per_op": 8 },
@@ -32,7 +33,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Chaque section est ajoutée au codec dans la phase qui l'utilise : en phase 0, seul `color` existe.
 - Toutes les valeurs d'équilibrage vivent là. Aucun fichier de config d'équilibrage. Un serveur peut tout rééquilibrer par data pack.
 - Recettes : JSON vanilla dont le résultat porte le composant `material` (générées par datagen pour nos matériaux ; un mod tiers ou un data pack ajoute la sienne).
-- Matériaux fournis : cuir, cuivre, fer, or, diamant, obsidienne, netherite. L'obsidienne a la dureté de l'obsidienne vanilla mais pas encore sa résistance aux explosions (elle demande un hook par loader). Ingrédients via tags conventionnels `c:` uniquement.
+- Matériaux fournis : cuir, cuivre, fer, or, diamant, obsidienne, netherite. Résistance aux explosions : champ optionnel `blast_resistance` (par défaut la dureté) ; obsidienne et netherite à 1200 comme les blocs vanilla. Lue via `IBlockExtension` sur NeoForge et un mixin sur `ExplosionDamageCalculator` sur Fabric. Ingrédients via tags conventionnels `c:` uniquement.
 
 ### Rendu et textures
 

@@ -1,5 +1,6 @@
 {
   "hardness": 50,
+  "blast_resistance": 1200,
   "chest": {
     "slots": 108,
     "module_slots": 3
