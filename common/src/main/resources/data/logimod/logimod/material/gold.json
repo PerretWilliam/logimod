@@ -1,1 +1,9 @@
-{"color": "#FDF55F"}
+{
+  "hardness": 3,
+  "chest": {
+    "slots": 81,
+    "module_slots": 2
+  },
+  "color": "#FDF55F",
+  "texture": "minecraft:block/gold_block"
+}

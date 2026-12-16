@@ -1,6 +1,7 @@
 package fr.perret.logimod.material;
 
 import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.chest.ChestBlockEntity;
 import fr.perret.logimod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -12,24 +13,25 @@ public final class MaterialGameTests {
 
     @GameTest(template = LogiMod.MOD_ID + ":empty")
     public static void colorComesFromDataPack(GameTestHelper helper) {
-        helper.setBlock(POS, ModBlocks.MATERIAL_TEST_BLOCK);
-        MaterialTestBlockEntity blockEntity = helper.getBlockEntity(POS);
+        helper.setBlock(POS, ModBlocks.CHEST);
+        ChestBlockEntity chest = helper.getBlockEntity(POS);
 
-        blockEntity.setMaterial(ResourceKey.create(Material.REGISTRY, LogiMod.id("iron")));
+        chest.setMaterial(ResourceKey.create(Material.REGISTRY, LogiMod.id("iron")));
 
         // Value from data/logimod/logimod/material/iron.json.
-        helper.assertValueEqual(blockEntity.color(), 0xD8D8D8, "iron color");
+        helper.assertValueEqual(chest.color(), 0xD8D8D8, "iron color");
         helper.succeed();
     }
 
     @GameTest(template = LogiMod.MOD_ID + ":empty")
     public static void unknownMaterialFallsBackToDefaultColor(GameTestHelper helper) {
-        helper.setBlock(POS, ModBlocks.MATERIAL_TEST_BLOCK);
-        MaterialTestBlockEntity blockEntity = helper.getBlockEntity(POS);
+        helper.setBlock(POS, ModBlocks.CHEST);
+        ChestBlockEntity chest = helper.getBlockEntity(POS);
 
-        blockEntity.setMaterial(ResourceKey.create(Material.REGISTRY, LogiMod.id("missing")));
+        chest.setMaterial(ResourceKey.create(Material.REGISTRY, LogiMod.id("missing")));
 
-        helper.assertValueEqual(blockEntity.color(), MaterialTestBlockEntity.DEFAULT_COLOR, "default color");
+        helper.assertValueEqual(chest.color(), Material.DEFAULT_COLOR, "default color");
+        helper.assertValueEqual(chest.getContainerSize(), 0, "size without a chest section");
         helper.succeed();
     }
 }

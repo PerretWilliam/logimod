@@ -1,0 +1,9 @@
+{
+  "mixins": ["ExplosionDamageCalculatorMixin"],
+  "minVersion": "0.8",
+  "package": "fr.perret.logimod.fabric.mixin",
+  "injectors": {"defaultRequire": 1},
+  "compatibilityLevel": "JAVA_21",
+  "required": true,
+  "refmap": "logimod.refmap.json"
+}

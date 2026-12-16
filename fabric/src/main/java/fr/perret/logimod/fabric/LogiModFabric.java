@@ -6,6 +6,7 @@ import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModCreativeTabs;
 import fr.perret.logimod.registry.ModItems;
+import fr.perret.logimod.registry.ModMenus;
 import java.util.function.BiConsumer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
@@ -21,6 +22,7 @@ public final class LogiModFabric implements ModInitializer {
         ModBlocks.register(into(BuiltInRegistries.BLOCK));
         ModItems.register(into(BuiltInRegistries.ITEM));
         ModBlockEntities.register(into(BuiltInRegistries.BLOCK_ENTITY_TYPE));
+        ModMenus.register(into(BuiltInRegistries.MENU));
         ModCreativeTabs.register(into(BuiltInRegistries.CREATIVE_MODE_TAB));
     }
 

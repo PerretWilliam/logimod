@@ -1,6 +1,7 @@
 {
   "license": "${license}",
   "environment": "*",
+  "mixins": ["logimod.mixins.json"],
   "schemaVersion": 1,
   "depends": {
     "minecraft": "${minecraft_version}",
@@ -18,7 +19,10 @@
   "entrypoints": {
     "client": ["fr.perret.logimod.fabric.client.LogiModFabricClient"],
     "main": ["fr.perret.logimod.fabric.LogiModFabric"],
-    "fabric-gametest": ["fr.perret.logimod.material.MaterialGameTests"]
+    "fabric-gametest": [
+      "fr.perret.logimod.material.MaterialGameTests",
+      "fr.perret.logimod.chest.ChestGameTests"
+    ]
   },
   "id": "${mod_id}",
   "version": "${version}",

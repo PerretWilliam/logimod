@@ -21,6 +21,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 {
   "color": "#D8D8D8",
   "hardness": 5.0,
+  "blast_resistance": 5.0,
   "chest":   { "slots": 54, "module_slots": 2 },
   "furnace": { "speed": 1.5, "fuel_multiplier": 1.4, "module_slots": 2 },
   "pipe":    { "interval_ticks": 10, "ticks_per_block": 0.2, "items_per_op": 8 },
@@ -32,7 +33,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Chaque section est ajoutée au codec dans la phase qui l'utilise : en phase 0, seul `color` existe.
 - Toutes les valeurs d'équilibrage vivent là. Aucun fichier de config d'équilibrage. Un serveur peut tout rééquilibrer par data pack.
 - Recettes : JSON vanilla dont le résultat porte le composant `material` (générées par datagen pour nos matériaux ; un mod tiers ou un data pack ajoute la sienne).
-- Matériaux fournis : cuir, fer, or, diamant, netherite. Ingrédients via tags conventionnels `c:` uniquement.
+- Matériaux fournis : cuir, cuivre, fer, or, diamant, obsidienne, netherite. Résistance aux explosions : champ optionnel `blast_resistance` (par défaut la dureté) ; obsidienne et netherite à 1200 comme les blocs vanilla. Lue via `IBlockExtension` sur NeoForge et un mixin sur `ExplosionDamageCalculator` sur Fabric. Ingrédients via tags conventionnels `c:` uniquement.
 
 ### Rendu et textures
 
@@ -49,9 +50,14 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 ### 3.1 Coffres
 - Tiers par matériau. **Pas de double coffre** (un tier de plus le remplace).
 - Au-delà de 54 slots : pagination (le menu remappe les slots visibles de la page courante côté serveur).
-- Renommage (enclume ou GUI). Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
+- Renommage à l'enclume. Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
 - Slots de modules présents dès la phase 1 (tri, filtre, compaction arrivent plus tard).
 - Inventaire exposé en `WorldlyContainer` : compatible hoppers et mods tiers sans code spécifique.
+- Section `chest` du matériau : `slots` (multiple de 9) et `module_slots` (0 à 4). La taille est fixée à la pose et sauvegardée avec le coffre : un data pack qui réduit un matériau ne supprime jamais d'items.
+- Casser un coffre lâche son contenu au sol (comme le vanilla) ; l'item garde le matériau et le nom, pas l'inventaire.
+- Dureté : `hardness` du matériau (champ commun à tous les blocs). Hache et pioche accélèrent le minage, aucun outil requis.
+- Menu : un type de menu par nombre de lignes (comme le vanilla), changement de page par clic de bouton de menu (pas de paquet personnalisé), shift-clic depuis l'inventaire du joueur vers toutes les pages.
+- Recettes : huit ingrédients autour d'un coffre en bois (`c:chests/wooden`) ; netherite : un lingot de netherite et sept diamants.
 
 ### 3.2 Coffres liés
 - Craft endgame. Une paire partage **un inventaire stocké dans `SavedData`** (identifié par un ID de lien), pas dans les chunks.
@@ -98,6 +104,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 
 ### 3.8 Livre-guide et tutoriels
 - Patchouli : une page écrite à la fin de chaque phase (JSON). Ouverture contextuelle shift + clic droit.
+- Patchouli n'est pas une dépendance : le livre (`logimod:guide`) est du JSON, actif seulement si Patchouli est installé. En dev, Patchouli est chargé au runtime des deux loaders pour le vérifier. Livre disponible dans l'onglet créatif du mod ; recette et ouverture contextuelle avec le Ponder (phase 8).
 - Scènes Ponder en phase 8. Disponibilité de la bibliothèque Ponder sur NeoForge **et** Fabric 1.21.1 à vérifier avant ; si absente sur un loader, scènes réservées à l'autre.
 
 ## 4. Architecture

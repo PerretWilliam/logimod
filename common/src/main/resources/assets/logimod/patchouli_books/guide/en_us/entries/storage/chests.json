@@ -1,0 +1,34 @@
+{
+  "pages": [
+    {
+      "text": "One chest per material: $(l)leather$() 27 slots, $(l)copper$() 45, $(l)iron$() 54, $(l)gold$() 81, $(l)diamond$() and $(l)obsidian$() 108, $(l)netherite$() 162. Above 54 slots, the chest has $(l)pages$(): use the arrows next to the title.$(br2)Shift-click from your inventory fills every page.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Rename a chest in an $(l)anvil$(): its name is written on the front, visible from up to 8 blocks.$(br2)Breaking a chest drops its contents; the chest keeps its material and name.$(br2)Hoppers and pipes from other mods use it like any chest. Module slots, on the right, will hold the sorting, filter and compacting modules.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:chest/copper",
+      "recipe": "logimod:chest/leather",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest/gold",
+      "recipe": "logimod:chest/iron",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest/obsidian",
+      "recipe": "logimod:chest/diamond",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe": "logimod:chest/netherite",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Chests",
+  "icon": "logimod:chest",
+  "category": "logimod:storage"
+}
