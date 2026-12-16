@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -35,6 +36,8 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
     private static final ResourceLocation BASE_TEXTURE = LogiMod.id("textures/entity/chest/base.png");
     private static final double NAME_DISTANCE_SQR = 8 * 8;
     private static final int WHITE = 0xFFFFFFFF;
+    private static final int NAME_COLOR = 0xFFFFFFFF;
+    private static final int NAME_OUTLINE = 0xFF000000;
 
     // Shared with the item renderer, which has no context of its own. Renderers are recreated on every resource
     // reload, which also clears the texture cache when a resource pack adds or removes a texture.
@@ -88,26 +91,32 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
         return camera.distanceToSqr(Vec3.atCenterOf(chest.getBlockPos())) < NAME_DISTANCE_SQR;
     }
 
-    /** Front face of the body, under the lock, readable from the front. */
+    /**
+     * On the four sides of the body, under the lock, so the name reads whichever side faces the player. Light text with
+     * a dark outline stays readable on any material color.
+     */
     private void renderName(PoseStack pose, MultiBufferSource buffers, int light, Component name) {
         Font font = context.getFont();
-        int width = font.width(name);
+        FormattedCharSequence text = name.getVisualOrderText();
+        int width = font.width(text);
         float scale = Math.min(1.0F / 96.0F, 0.8F / width);
-        pose.pushPose();
-        pose.translate(0.5F, 0.3F, 15.0F / 16.0F + 0.005F);
-        pose.scale(scale, -scale, scale);
-        font.drawInBatch(
-                name,
-                -width / 2.0F,
-                -font.lineHeight / 2.0F,
-                0xFF202020,
-                false,
-                pose.last().pose(),
-                buffers,
-                Font.DisplayMode.POLYGON_OFFSET,
-                0,
-                light);
-        pose.popPose();
+        for (int side = 0; side < 4; side++) {
+            pose.pushPose();
+            pose.translate(0.5F, 0.0F, 0.5F);
+            pose.mulPose(Axis.YP.rotationDegrees(side * 90.0F));
+            pose.translate(0.0F, 0.3F, 7.0F / 16.0F + 0.005F);
+            pose.scale(scale, -scale, scale);
+            font.drawInBatch8xOutline(
+                    text,
+                    -width / 2.0F,
+                    -font.lineHeight / 2.0F,
+                    NAME_COLOR,
+                    NAME_OUTLINE,
+                    pose.last().pose(),
+                    buffers,
+                    light);
+            pose.popPose();
+        }
     }
 
     /** Item form: closed chest facing the viewer. */
