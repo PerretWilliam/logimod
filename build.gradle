@@ -1,0 +1,25 @@
+plugins {
+    // https://fabricmc.net/develop/
+    id 'fabric-loom' version '1.14.10' apply false
+    // https://projects.neoforged.net/neoforged/moddevgradle
+    id 'net.neoforged.moddev' version '2.0.150' apply false
+    id 'com.diffplug.spotless' version '8.9.0'
+}
+
+// Spotless downloads its formatters from here.
+repositories {
+    mavenCentral()
+}
+
+spotless {
+    java {
+        target '*/src/**/*.java'
+        palantirJavaFormat('2.103.0')
+        removeUnusedImports()
+        forbidWildcardImports()
+    }
+    json {
+        target '*/src/main/resources/**/*.json'
+        simple().indentWithSpaces(2)
+    }
+}

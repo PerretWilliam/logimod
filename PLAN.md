@@ -29,6 +29,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 ```
 
 - Une section absente = le matériau n'existe pas pour ce type (ex. cuir : `chest` seulement).
+- Chaque section est ajoutée au codec dans la phase qui l'utilise : en phase 0, seul `color` existe.
 - Toutes les valeurs d'équilibrage vivent là. Aucun fichier de config d'équilibrage. Un serveur peut tout rééquilibrer par data pack.
 - Recettes : JSON vanilla dont le résultat porte le composant `material` (générées par datagen pour nos matériaux ; un mod tiers ou un data pack ajoute la sienne).
 - Matériaux fournis : cuir, fer, or, diamant, netherite. Ingrédients via tags conventionnels `c:` uniquement.
@@ -110,6 +111,8 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Datagen (côté NeoForge, sortie dans `common/src/generated`) : modèles, loot tables, recettes, tags, langues `en_us` / `fr_fr`.
 - Réseau : payloads `CustomPacketPayload` vanilla.
 - Pas de bibliothèque de config. Seul réglage client éventuel (distance d'affichage des noms) ajouté si demandé.
+- Outillage (phase 0) : Gradle 9.2 (Groovy DSL du template), ModDevGradle 2.0, Loom 1.14 (la dernière qui tourne sous Java 21), NeoForge 21.1.268, Fabric API 0.116.19.
+- GameTests : écrits dans `common` avec l'annotation vanilla et un template `logimod:<nom>` utilisé tel quel. Fabric les charge par l'entrypoint `fabric-gametest` ; NeoForge par `CommonGameTests.register`, qui évite le préfixe de classe ajouté par NeoForge. Structure vide partagée : `data/logimod/structure/empty.nbt`.
 
 ## 5. Phases
 

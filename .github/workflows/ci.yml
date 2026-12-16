@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Check formatting
+        run: ./gradlew spotlessCheck
+      - name: Check generated resources are up to date
+        run: |
+          ./gradlew :neoforge:runData
+          git diff --exit-code -- common/src/generated
+      - name: Build and unit tests
+        run: ./gradlew build
+      # A server that fails to start still exits with 0: require the success line too.
+      - name: GameTests (NeoForge)
+        run: ./gradlew :neoforge:runGameTestServer | tee neoforge-gametest.log && grep -q "required tests passed" neoforge-gametest.log
+      - name: GameTests (Fabric)
+        run: ./gradlew :fabric:runGametest | tee fabric-gametest.log && grep -q "required tests passed" fabric-gametest.log
