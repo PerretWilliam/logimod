@@ -9,7 +9,8 @@ Mod Minecraft 1.21.1 de stockage, tuyaux et automatisation. NeoForge + Fabric vi
 
 - `common/` : toute la logique (blocs, BlockEntities, menus, écrans, rendu, réseau de tuyaux, recettes). Aucun import `net.neoforged.*` ni `net.fabricmc.*`.
 - `neoforge/`, `fabric/` : points d'entrée, enregistrement du registre dynamique `material`, exposition des inventaires et fluides (capabilities / Transfer API), menus avec données supplémentaires. Rien d'autre.
-- Différences de loader : interface dans `common` (`fr.perret.logimod.platform`), implémentation par loader chargée via `Services` (ServiceLoader).
+- Enregistrement : chaque classe `registry/ModXxx` expose `register(BiConsumer<ResourceLocation, T>)`, appelée par NeoForge (`RegisterEvent`) et Fabric (`Registry.register`). Ses champs statiques ne doivent être lus qu'à partir de cet appel (les registres refusent les nouvelles entrées ensuite).
+- Différences de loader au-delà de l'enregistrement : interface dans `common` (`fr.perret.logimod.platform`), implémentation par loader chargée via `ServiceLoader`. Pas encore utilisé : créer le package au premier besoin.
 
 Packages de `common` (par fonctionnalité, pas par type technique) :
 
@@ -54,7 +55,7 @@ fr.perret.logimod
 Appliqué par Spotless, vérifié en CI : un code non formaté fait échouer la build.
 
 - Java : `palantir-java-format` (4 espaces, 120 colonnes), via Spotless. Imports triés par le formateur, pas d'import `*`, imports inutilisés supprimés.
-- JSON : 2 espaces. Gradle (Kotlin DSL `.gradle.kts`) : 4 espaces.
+- JSON : 2 espaces. Gradle (Groovy DSL, comme le template MultiLoader) : 4 espaces.
 - `.editorconfig` à la racine : UTF-8, fins de ligne LF, retour à la ligne final, pas d'espaces en fin de ligne.
 - Formater avant chaque commit : `./gradlew spotlessApply`. Ne jamais mélanger reformatage massif et changement de logique dans le même commit.
 
@@ -101,6 +102,8 @@ Appliqué par Spotless, vérifié en CI : un code non formaté fait échouer la 
 - Un blocage ou une décision prise en cours de route : l'écrire dans les notes de la carte (et dans `PLAN.md` si c'est une décision de conception).
 
 ## Commandes
+
+Java 21 requis (`JAVA_HOME`), Gradle 9 via le wrapper.
 
 - Build : `./gradlew build`
 - Formatage : `./gradlew spotlessApply` (vérification : `./gradlew spotlessCheck`)
