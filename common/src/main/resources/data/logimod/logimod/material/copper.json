@@ -4,5 +4,6 @@
     "slots": 45,
     "module_slots": 1
   },
-  "color": "#E77C56"
+  "color": "#E77C56",
+  "texture": "minecraft:block/copper_block"
 }

@@ -9,6 +9,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * A material, loaded from {@code data/<namespace>/logimod/material/<id>.json} and synced to clients.
@@ -18,6 +19,7 @@ import net.minecraft.resources.ResourceKey;
  * <pre>{@code
  * {
  *   "color": "#RRGGBB",          // tint of the grayscale textures
+ *   "texture": "minecraft:block/iron_block", // optional block texture the chest faces are cut from
  *   "hardness": 5.0,             // mining time of every block made of this material
  *   "blast_resistance": 1200.0,  // optional, defaults to the hardness (obsidian: 1200)
  *   "chest": {                   // optional: no section, no chest of this material
@@ -29,7 +31,12 @@ import net.minecraft.resources.ResourceKey;
  *
  * <p>The name shown in game is the translation key {@code material.<namespace>.<id>}, falling back to the id.
  */
-public record Material(int color, float hardness, Optional<Float> blastResistance, Optional<Chest> chest) {
+public record Material(
+        int color,
+        Optional<ResourceLocation> texture,
+        float hardness,
+        Optional<Float> blastResistance,
+        Optional<Chest> chest) {
     public static final ResourceKey<Registry<Material>> REGISTRY =
             ResourceKey.createRegistryKey(LogiMod.id("material"));
     public static final int DEFAULT_COLOR = 0xFFFFFF;
@@ -44,6 +51,7 @@ public record Material(int color, float hardness, Optional<Float> blastResistanc
 
     public static final Codec<Material> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     COLOR_CODEC.fieldOf("color").forGetter(Material::color),
+                    ResourceLocation.CODEC.optionalFieldOf("texture").forGetter(Material::texture),
                     Codec.floatRange(0.0F, Float.MAX_VALUE).fieldOf("hardness").forGetter(Material::hardness),
                     Codec.floatRange(0.0F, Float.MAX_VALUE)
                             .optionalFieldOf("blast_resistance")

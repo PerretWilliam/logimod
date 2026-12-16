@@ -4,5 +4,6 @@
     "slots": 27,
     "module_slots": 0
   },
-  "color": "#A0522D"
+  "color": "#A0522D",
+  "texture": "minecraft:block/brown_terracotta"
 }

@@ -8,8 +8,6 @@ import fr.perret.logimod.chest.ChestBlock;
 import fr.perret.logimod.chest.ChestBlockEntity;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.registry.ModComponents;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -28,9 +26,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Draws chests with the vanilla chest model. Texture: {@code <namespace>/textures/entity/chest/<material>.png} when a
- * resource pack provides it, untinted; otherwise {@code logimod:textures/entity/chest/base.png} tinted with the
- * material color. The custom name is written on the front when the camera is closer than 8 blocks.
+ * Draws chests with the vanilla chest model and the texture chosen by {@link ChestTextures}, or the grayscale base
+ * tinted with the material color. The custom name is written on the sides when the camera is closer than 8 blocks.
  */
 public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
     private static final ResourceLocation BASE_TEXTURE = LogiMod.id("textures/entity/chest/base.png");
@@ -44,7 +41,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
     private static ModelPart bottom;
     private static ModelPart lid;
     private static ModelPart lock;
-    private static final Map<ResourceKey<Material>, Optional<ResourceLocation>> CUSTOM_TEXTURES = new HashMap<>();
+    private static final ChestTextures TEXTURES = new ChestTextures();
 
     private final BlockEntityRendererProvider.Context context;
 
@@ -54,7 +51,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
         bottom = root.getChild("bottom");
         lid = root.getChild("lid");
         lock = root.getChild("lock");
-        CUSTOM_TEXTURES.clear();
+        TEXTURES.clear();
     }
 
     @Override
@@ -77,7 +74,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
                 light,
                 overlay,
                 chest.materialKey(),
-                chest.color(),
+                chest.material(),
                 1.0F - openness * openness * openness);
         Component name = chest.getCustomName();
         if (name != null && isCameraClose(chest)) {
@@ -124,15 +121,11 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
         if (bottom == null) {
             return;
         }
-        ResourceKey<Material> material = stack.get(ModComponents.MATERIAL);
-        int color = Material.DEFAULT_COLOR;
+        ResourceKey<Material> key = stack.get(ModComponents.MATERIAL);
         var level = Minecraft.getInstance().level;
-        if (material != null && level != null) {
-            color = Material.resolve(level.registryAccess(), material)
-                    .map(Material::color)
-                    .orElse(Material.DEFAULT_COLOR);
-        }
-        renderModel(pose, buffers, light, overlay, material, color, 0.0F);
+        Optional<Material> material =
+                key == null || level == null ? Optional.empty() : Material.resolve(level.registryAccess(), key);
+        renderModel(pose, buffers, light, overlay, key, material, 0.0F);
     }
 
     private static void renderModel(
@@ -140,28 +133,18 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
             MultiBufferSource buffers,
             int light,
             int overlay,
-            @Nullable ResourceKey<Material> material,
-            int color,
+            @Nullable ResourceKey<Material> key,
+            Optional<Material> material,
             float openness) {
-        ResourceLocation custom =
-                material == null ? null : customTexture(material).orElse(null);
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(custom != null ? custom : BASE_TEXTURE));
-        int tint = custom != null ? WHITE : 0xFF000000 | color;
+        Optional<ResourceLocation> texture = key == null ? Optional.empty() : TEXTURES.get(key, material);
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture.orElse(BASE_TEXTURE)));
+        int tint = texture.isPresent()
+                ? WHITE
+                : 0xFF000000 | material.map(Material::color).orElse(Material.DEFAULT_COLOR);
         lid.xRot = -(openness * ((float) Math.PI / 2.0F));
         lock.xRot = lid.xRot;
         lid.render(pose, consumer, light, overlay, tint);
         lock.render(pose, consumer, light, overlay, tint);
         bottom.render(pose, consumer, light, overlay, tint);
-    }
-
-    private static Optional<ResourceLocation> customTexture(ResourceKey<Material> material) {
-        return CUSTOM_TEXTURES.computeIfAbsent(material, key -> {
-            ResourceLocation id = key.location();
-            ResourceLocation texture = id.withPath("textures/entity/chest/" + id.getPath() + ".png");
-            return Minecraft.getInstance()
-                    .getResourceManager()
-                    .getResource(texture)
-                    .map(resource -> texture);
-        });
     }
 }

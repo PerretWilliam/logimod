@@ -4,5 +4,6 @@
     "slots": 81,
     "module_slots": 2
   },
-  "color": "#FDF55F"
+  "color": "#FDF55F",
+  "texture": "minecraft:block/gold_block"
 }

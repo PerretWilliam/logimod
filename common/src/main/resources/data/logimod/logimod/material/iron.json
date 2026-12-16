@@ -4,5 +4,6 @@
     "slots": 54,
     "module_slots": 1
   },
-  "color": "#D8D8D8"
+  "color": "#D8D8D8",
+  "texture": "minecraft:block/iron_block"
 }

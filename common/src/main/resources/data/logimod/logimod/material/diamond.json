@@ -4,5 +4,6 @@
     "slots": 108,
     "module_slots": 3
   },
-  "color": "#4AEDD9"
+  "color": "#4AEDD9",
+  "texture": "minecraft:block/diamond_block"
 }

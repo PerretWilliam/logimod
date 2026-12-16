@@ -5,5 +5,6 @@
     "slots": 108,
     "module_slots": 3
   },
-  "color": "#3B2754"
+  "color": "#3B2754",
+  "texture": "minecraft:block/obsidian"
 }
