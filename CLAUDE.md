@@ -103,7 +103,7 @@ Appliqué par Spotless, vérifié en CI : un code non formaté fait échouer la 
 
 ## Commandes
 
-Java 21 requis (`JAVA_HOME`), Gradle 9 via le wrapper.
+Gradle 9 via le wrapper. N'importe quel Java 17+ suffit pour lancer `./gradlew` : `gradle/gradle-daemon-jvm.properties` fait tourner la build sous Java 21 (JDK local trouvé automatiquement, sinon téléchargé).
 
 - Build : `./gradlew build`
 - Formatage : `./gradlew spotlessApply` (vérification : `./gradlew spotlessCheck`)
