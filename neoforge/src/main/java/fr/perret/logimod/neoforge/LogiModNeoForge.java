@@ -1,0 +1,39 @@
+package fr.perret.logimod.neoforge;
+
+import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.material.Material;
+import fr.perret.logimod.material.MaterialGameTests;
+import fr.perret.logimod.neoforge.datagen.ModDataGen;
+import fr.perret.logimod.neoforge.gametest.CommonGameTests;
+import fr.perret.logimod.registry.ModBlockEntities;
+import fr.perret.logimod.registry.ModBlocks;
+import fr.perret.logimod.registry.ModComponents;
+import fr.perret.logimod.registry.ModCreativeTabs;
+import fr.perret.logimod.registry.ModItems;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+@Mod(LogiMod.MOD_ID)
+public final class LogiModNeoForge {
+    public LogiModNeoForge(IEventBus modBus) {
+        modBus.addListener(
+                DataPackRegistryEvent.NewRegistry.class,
+                event -> event.dataPackRegistry(Material.REGISTRY, Material.CODEC, Material.CODEC));
+        modBus.addListener(RegisterEvent.class, LogiModNeoForge::register);
+        modBus.addListener(RegisterGameTestsEvent.class, event -> CommonGameTests.register(MaterialGameTests.class));
+        modBus.addListener(GatherDataEvent.class, ModDataGen::gather);
+    }
+
+    private static void register(RegisterEvent event) {
+        event.register(Registries.DATA_COMPONENT_TYPE, helper -> ModComponents.register(helper::register));
+        event.register(Registries.BLOCK, helper -> ModBlocks.register(helper::register));
+        event.register(Registries.ITEM, helper -> ModItems.register(helper::register));
+        event.register(Registries.BLOCK_ENTITY_TYPE, helper -> ModBlockEntities.register(helper::register));
+        event.register(Registries.CREATIVE_MODE_TAB, helper -> ModCreativeTabs.register(helper::register));
+    }
+}
