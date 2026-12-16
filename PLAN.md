@@ -49,7 +49,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 ### 3.1 Coffres
 - Tiers par matériau. **Pas de double coffre** (un tier de plus le remplace).
 - Au-delà de 54 slots : pagination (le menu remappe les slots visibles de la page courante côté serveur).
-- Renommage (enclume ou GUI). Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
+- Renommage à l'enclume. Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
 - Slots de modules présents dès la phase 1 (tri, filtre, compaction arrivent plus tard).
 - Inventaire exposé en `WorldlyContainer` : compatible hoppers et mods tiers sans code spécifique.
 - Section `chest` du matériau : `slots` (multiple de 9) et `module_slots` (0 à 4). La taille est fixée à la pose et sauvegardée avec le coffre : un data pack qui réduit un matériau ne supprime jamais d'items.
@@ -103,6 +103,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 
 ### 3.8 Livre-guide et tutoriels
 - Patchouli : une page écrite à la fin de chaque phase (JSON). Ouverture contextuelle shift + clic droit.
+- Patchouli n'est pas une dépendance : le livre (`logimod:guide`) est du JSON, actif seulement si Patchouli est installé. En dev, Patchouli est chargé au runtime des deux loaders pour le vérifier. Livre disponible dans l'onglet créatif du mod ; recette et ouverture contextuelle avec le Ponder (phase 8).
 - Scènes Ponder en phase 8. Disponibilité de la bibliothèque Ponder sur NeoForge **et** Fabric 1.21.1 à vérifier avant ; si absente sur un loader, scènes réservées à l'autre.
 
 ## 4. Architecture

@@ -108,6 +108,10 @@ public class ChestMenu extends AbstractContainerMenu {
         return new ChestMenu(containerId, inventory, rows, page, chest.modules(), data, chest);
     }
 
+    public boolean isFor(ChestBlockEntity chest) {
+        return this.chest == chest;
+    }
+
     public int rows() {
         return rows;
     }

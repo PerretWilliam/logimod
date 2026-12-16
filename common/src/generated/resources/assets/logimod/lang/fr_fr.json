@@ -1,6 +1,8 @@
 {
   "block.logimod.chest": "Coffre",
   "block.logimod.chest.material": "Coffre en %s",
+  "book.logimod.guide.landing": "Stockage, tuyaux et automatisation, un matériau à la fois.",
+  "book.logimod.guide.name": "Guide LogiMod",
   "itemGroup.logimod": "LogiMod",
   "material.logimod.diamond": "diamant",
   "material.logimod.gold": "or",

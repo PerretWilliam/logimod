@@ -1,0 +1,29 @@
+{
+  "pages": [
+    {
+      "text": "Un coffre par matériau : $(l)cuir$() 27 slots, $(l)fer$() 54, $(l)or$() 81, $(l)diamant$() 108, $(l)netherite$() 162. Au-delà de 54 slots, le coffre a des $(l)pages$() : utilise les flèches à côté du titre.$(br2)Le shift-clic depuis ton inventaire remplit toutes les pages.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Renomme un coffre à l'$(l)enclume$() : son nom s'affiche sur la face avant, visible jusqu'à 8 blocs.$(br2)Casser un coffre lâche son contenu ; le coffre garde son matériau et son nom.$(br2)Les entonnoirs et les tuyaux des autres mods s'en servent comme d'un coffre. Les slots de modules, à droite, accueilleront les modules de tri, de filtre et de compaction.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:chest/iron",
+      "recipe": "logimod:chest/leather",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest/diamond",
+      "recipe": "logimod:chest/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe": "logimod:chest/netherite",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Coffres",
+  "icon": "logimod:chest",
+  "category": "logimod:storage"
+}

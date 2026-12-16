@@ -1,6 +1,8 @@
 {
   "block.logimod.chest": "Chest",
   "block.logimod.chest.material": "%s Chest",
+  "book.logimod.guide.landing": "Storage, pipes and automation, one material at a time.",
+  "book.logimod.guide.name": "LogiMod Guide",
   "itemGroup.logimod": "LogiMod",
   "material.logimod.diamond": "Diamond",
   "material.logimod.gold": "Gold",

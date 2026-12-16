@@ -61,6 +61,8 @@ public final class ModDataGen {
                         "en_us",
                         Map.of(
                                 "itemGroup.logimod", "LogiMod",
+                                "book.logimod.guide.name", "LogiMod Guide",
+                                "book.logimod.guide.landing", "Storage, pipes and automation, one material at a time.",
                                 "block.logimod.chest", "Chest",
                                 "block.logimod.chest.material", "%s Chest",
                                 "material.logimod.leather", "Leather",
@@ -75,6 +77,9 @@ public final class ModDataGen {
                         "fr_fr",
                         Map.of(
                                 "itemGroup.logimod", "LogiMod",
+                                "book.logimod.guide.name", "Guide LogiMod",
+                                "book.logimod.guide.landing",
+                                        "Stockage, tuyaux et automatisation, un matériau à la fois.",
                                 "block.logimod.chest", "Coffre",
                                 "block.logimod.chest.material", "Coffre en %s",
                                 "material.logimod.leather", "cuir",
@@ -108,10 +113,10 @@ public final class ModDataGen {
 
         @Override
         protected void registerStatesAndModels() {
-            // The leaves parent is a cube_all with tintindex 0 on every face.
-            var model =
-                    models().withExistingParent("chest", mcLoc("block/leaves")).texture("all", modLoc("block/chest"));
-            simpleBlockWithItem(ModBlocks.CHEST, model);
+            // Drawn by ChestRenderer: the block model only provides the particle texture.
+            var particle = modLoc("block/chest");
+            simpleBlock(ModBlocks.CHEST, models().getBuilder("chest").texture("particle", particle));
+            itemModels().withExistingParent("chest", mcLoc("item/chest")).texture("particle", particle);
         }
     }
 

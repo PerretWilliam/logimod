@@ -28,6 +28,13 @@ repositories {
         )
         filter { includeGroup('org.parchmentmc.data') }
     }
+    exclusiveContent {
+        forRepositories(maven {
+            name = 'BlameJared'
+            url = 'https://maven.blamejared.com'
+        })
+        filter { includeGroup('vazkii.patchouli') }
+    }
 }
 
 dependencies {

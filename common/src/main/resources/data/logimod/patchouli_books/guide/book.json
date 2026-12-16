@@ -1,0 +1,8 @@
+{
+  "landing_text": "book.logimod.guide.landing",
+  "creative_tab": "logimod:main",
+  "name": "book.logimod.guide.name",
+  "model": "patchouli:book_brown",
+  "use_resource_pack": true,
+  "i18n": true
+}

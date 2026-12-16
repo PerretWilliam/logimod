@@ -1,3 +1,6 @@
 {
-  "parent": "logimod:block/chest"
+  "parent": "minecraft:item/chest",
+  "textures": {
+    "particle": "logimod:block/chest"
+  }
 }

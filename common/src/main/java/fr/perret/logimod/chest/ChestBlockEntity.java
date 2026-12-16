@@ -17,15 +17,22 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.ChestLidController;
+import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,15 +40,38 @@ import org.jetbrains.annotations.Nullable;
  * Inventory of a chest. Its size comes from the material when the chest is placed and is saved with it, so a data pack
  * that shrinks a material never deletes the items of chests already placed.
  */
-public class ChestBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
+public class ChestBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, LidBlockEntity {
     private static final String MATERIAL_TAG = "material";
     private static final String SIZE_TAG = "size";
     private static final String MODULES_TAG = "modules";
+    private static final int OPEN_COUNT_EVENT = 1;
 
     private @Nullable ResourceKey<Material> material;
     private NonNullList<ItemStack> items = NonNullList.create();
     private SimpleContainer modules = new SimpleContainer(0);
     private int[] slotsForFaces = new int[0];
+    private final ChestLidController lid = new ChestLidController();
+    private final ContainerOpenersCounter openers = new ContainerOpenersCounter() {
+        @Override
+        protected void onOpen(Level level, BlockPos pos, BlockState state) {
+            playSound(level, pos, SoundEvents.CHEST_OPEN);
+        }
+
+        @Override
+        protected void onClose(Level level, BlockPos pos, BlockState state) {
+            playSound(level, pos, SoundEvents.CHEST_CLOSE);
+        }
+
+        @Override
+        protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int count, int openCount) {
+            level.blockEvent(pos, state.getBlock(), OPEN_COUNT_EVENT, openCount);
+        }
+
+        @Override
+        protected boolean isOwnContainer(Player player) {
+            return player.containerMenu instanceof ChestMenu menu && menu.isFor(ChestBlockEntity.this);
+        }
+    };
 
     public ChestBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CHEST, pos, state);
@@ -52,6 +82,10 @@ public class ChestBlockEntity extends BaseContainerBlockEntity implements Worldl
             return Optional.empty();
         }
         return Material.resolve(level.registryAccess(), material);
+    }
+
+    public @Nullable ResourceKey<Material> materialKey() {
+        return material;
     }
 
     public int color() {
@@ -93,6 +127,49 @@ public class ChestBlockEntity extends BaseContainerBlockEntity implements Worldl
         modules = new SimpleContainer(moduleSlots);
         modules.addListener(container -> setChanged());
         slotsForFaces = IntStream.range(0, slots).toArray();
+    }
+
+    private static void playSound(Level level, BlockPos pos, SoundEvent sound) {
+        level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+    }
+
+    public static void lidAnimateTick(Level level, BlockPos pos, BlockState state, ChestBlockEntity chest) {
+        chest.lid.tickLid();
+    }
+
+    @Override
+    public float getOpenNess(float partialTick) {
+        return lid.getOpenness(partialTick);
+    }
+
+    @Override
+    public boolean triggerEvent(int id, int type) {
+        if (id == OPEN_COUNT_EVENT) {
+            lid.shouldBeOpen(type > 0);
+            return true;
+        }
+        return super.triggerEvent(id, type);
+    }
+
+    @Override
+    public void startOpen(Player player) {
+        if (!remove && !player.isSpectator()) {
+            openers.incrementOpeners(player, level, worldPosition, getBlockState());
+        }
+    }
+
+    @Override
+    public void stopOpen(Player player) {
+        if (!remove && !player.isSpectator()) {
+            openers.decrementOpeners(player, level, worldPosition, getBlockState());
+        }
+    }
+
+    /** Closes the lid if a player left without closing the menu (scheduled by the openers counter). */
+    public void recheckOpen() {
+        if (!remove) {
+            openers.recheckOpeners(level, worldPosition, getBlockState());
+        }
     }
 
     @Override
