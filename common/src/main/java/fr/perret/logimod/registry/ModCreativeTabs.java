@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -22,8 +21,13 @@ public final class ModCreativeTabs {
                     .ifPresent(materials -> materials
                             .listElements()
                             .filter(material -> material.value().chest().isPresent())
+                            // Smallest chest first, then by id.
+                            .sorted(Comparator.comparingInt((Holder.Reference<Material> material) -> material.value()
+                                            .chest()
+                                            .orElseThrow()
+                                            .slots())
+                                    .thenComparing(material -> material.key().location()))
                             .map(Holder.Reference::key)
-                            .sorted(Comparator.comparing(ResourceKey::location))
                             .forEach(material -> {
                                 ItemStack stack = new ItemStack(ModItems.CHEST);
                                 stack.set(ModComponents.MATERIAL, material);

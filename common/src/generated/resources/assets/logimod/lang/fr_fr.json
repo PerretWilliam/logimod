@@ -4,9 +4,11 @@
   "book.logimod.guide.landing": "Stockage, tuyaux et automatisation, un matériau à la fois.",
   "book.logimod.guide.name": "Guide LogiMod",
   "itemGroup.logimod": "LogiMod",
+  "material.logimod.copper": "cuivre",
   "material.logimod.diamond": "diamant",
   "material.logimod.gold": "or",
   "material.logimod.iron": "fer",
   "material.logimod.leather": "cuir",
-  "material.logimod.netherite": "netherite"
+  "material.logimod.netherite": "netherite",
+  "material.logimod.obsidian": "obsidienne"
 }

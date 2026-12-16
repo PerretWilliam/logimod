@@ -41,9 +41,11 @@ public final class ModDataGen {
     /** Chest recipes: eight of the ingredient around a wooden chest, except netherite. */
     private static final Map<String, TagKey<Item>> CHEST_INGREDIENTS = Map.of(
             "leather", Tags.Items.LEATHERS,
+            "copper", Tags.Items.INGOTS_COPPER,
             "iron", Tags.Items.INGOTS_IRON,
             "gold", Tags.Items.INGOTS_GOLD,
-            "diamond", Tags.Items.GEMS_DIAMOND);
+            "diamond", Tags.Items.GEMS_DIAMOND,
+            "obsidian", Tags.Items.OBSIDIANS);
 
     private ModDataGen() {}
 
@@ -59,34 +61,41 @@ public final class ModDataGen {
                 new Lang(
                         output,
                         "en_us",
-                        Map.of(
-                                "itemGroup.logimod", "LogiMod",
-                                "book.logimod.guide.name", "LogiMod Guide",
-                                "book.logimod.guide.landing", "Storage, pipes and automation, one material at a time.",
-                                "block.logimod.chest", "Chest",
-                                "block.logimod.chest.material", "%s Chest",
-                                "material.logimod.leather", "Leather",
-                                "material.logimod.iron", "Iron",
-                                "material.logimod.gold", "Gold",
-                                "material.logimod.diamond", "Diamond",
-                                "material.logimod.netherite", "Netherite")));
+                        Map.ofEntries(
+                                Map.entry("itemGroup.logimod", "LogiMod"),
+                                Map.entry("book.logimod.guide.name", "LogiMod Guide"),
+                                Map.entry(
+                                        "book.logimod.guide.landing",
+                                        "Storage, pipes and automation, one material at a time."),
+                                Map.entry("block.logimod.chest", "Chest"),
+                                Map.entry("block.logimod.chest.material", "%s Chest"),
+                                Map.entry("material.logimod.leather", "Leather"),
+                                Map.entry("material.logimod.copper", "Copper"),
+                                Map.entry("material.logimod.iron", "Iron"),
+                                Map.entry("material.logimod.gold", "Gold"),
+                                Map.entry("material.logimod.diamond", "Diamond"),
+                                Map.entry("material.logimod.obsidian", "Obsidian"),
+                                Map.entry("material.logimod.netherite", "Netherite"))));
         generator.addProvider(
                 event.includeClient(),
                 new Lang(
                         output,
                         "fr_fr",
-                        Map.of(
-                                "itemGroup.logimod", "LogiMod",
-                                "book.logimod.guide.name", "Guide LogiMod",
-                                "book.logimod.guide.landing",
-                                        "Stockage, tuyaux et automatisation, un matériau à la fois.",
-                                "block.logimod.chest", "Coffre",
-                                "block.logimod.chest.material", "Coffre en %s",
-                                "material.logimod.leather", "cuir",
-                                "material.logimod.iron", "fer",
-                                "material.logimod.gold", "or",
-                                "material.logimod.diamond", "diamant",
-                                "material.logimod.netherite", "netherite")));
+                        Map.ofEntries(
+                                Map.entry("itemGroup.logimod", "LogiMod"),
+                                Map.entry("book.logimod.guide.name", "Guide LogiMod"),
+                                Map.entry(
+                                        "book.logimod.guide.landing",
+                                        "Stockage, tuyaux et automatisation, un matériau à la fois."),
+                                Map.entry("block.logimod.chest", "Coffre"),
+                                Map.entry("block.logimod.chest.material", "Coffre en %s"),
+                                Map.entry("material.logimod.leather", "cuir"),
+                                Map.entry("material.logimod.copper", "cuivre"),
+                                Map.entry("material.logimod.iron", "fer"),
+                                Map.entry("material.logimod.gold", "or"),
+                                Map.entry("material.logimod.diamond", "diamant"),
+                                Map.entry("material.logimod.obsidian", "obsidienne"),
+                                Map.entry("material.logimod.netherite", "netherite"))));
         generator.addProvider(
                 event.includeServer(),
                 new LootTableProvider(

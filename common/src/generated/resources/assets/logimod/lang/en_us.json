@@ -4,9 +4,11 @@
   "book.logimod.guide.landing": "Storage, pipes and automation, one material at a time.",
   "book.logimod.guide.name": "LogiMod Guide",
   "itemGroup.logimod": "LogiMod",
+  "material.logimod.copper": "Copper",
   "material.logimod.diamond": "Diamond",
   "material.logimod.gold": "Gold",
   "material.logimod.iron": "Iron",
   "material.logimod.leather": "Leather",
-  "material.logimod.netherite": "Netherite"
+  "material.logimod.netherite": "Netherite",
+  "material.logimod.obsidian": "Obsidian"
 }
