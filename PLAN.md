@@ -20,6 +20,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 ```json
 {
   "color": "#D8D8D8",
+  "texture": "minecraft:block/iron_block",
   "hardness": 5.0,
   "blast_resistance": 5.0,
   "chest":   { "slots": 54, "module_slots": 2 },
@@ -39,7 +40,8 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 
 - **Coffre** : rendu par BER (comme le coffre vanilla). Texture cherchée dans l'ordre :
   1. `assets/<namespace>/textures/entity/chest/<material>.png` → **texture personnalisée** par matériau (la nôtre ou celle d'un resource pack / mod tiers) ;
-  2. sinon texture de base en niveaux de gris teintée par `color`.
+  2. sinon, si le matériau a un champ `texture` (texture de bloc, ex. `minecraft:block/iron_block`), texture construite en jeu depuis ce bloc : chaque face y est découpée dans la disposition du coffre vanilla, bords assombris (éclaircis si le bloc est sombre), intérieur sombre. Lue dans les ressources du joueur : aucune texture vanilla n'est copiée dans le mod, et un resource pack qui change le bloc change le coffre ;
+  3. sinon texture de base en niveaux de gris teintée par `color`.
 - **Four** : même principe que le coffre, rendu par BER (le nombre de fours reste faible, coût négligeable). Texture `assets/<namespace>/textures/entity/furnace/<material>.png` (+ `<material>_lit.png` allumé) si présente, sinon base teintée (`base.png` / `base_lit.png`). Format : planche 48×16, faces [avant | côté | dessus].
 - **Coffre** : format d'entité du coffre vanilla (64×64), base `entity/chest/base.png`.
 - **Tuyaux** : un modèle JSON simple, texture en niveaux de gris + overlay teinté par `color` (`BlockColor` / `ItemColor`). Pas de texture par matériau (il y en a des centaines dans un monde, on garde le rendu statique).
