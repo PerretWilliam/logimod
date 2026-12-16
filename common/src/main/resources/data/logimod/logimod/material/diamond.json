@@ -1,1 +1,8 @@
-{"color": "#4AEDD9"}
+{
+  "hardness": 5,
+  "chest": {
+    "slots": 108,
+    "module_slots": 3
+  },
+  "color": "#4AEDD9"
+}

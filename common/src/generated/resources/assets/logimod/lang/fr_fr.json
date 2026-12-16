@@ -1,4 +1,10 @@
 {
-  "block.logimod.material_test_block": "Bloc de test de matériau",
-  "itemGroup.logimod": "LogiMod"
+  "block.logimod.chest": "Coffre",
+  "block.logimod.chest.material": "Coffre en %s",
+  "itemGroup.logimod": "LogiMod",
+  "material.logimod.diamond": "diamant",
+  "material.logimod.gold": "or",
+  "material.logimod.iron": "fer",
+  "material.logimod.leather": "cuir",
+  "material.logimod.netherite": "netherite"
 }

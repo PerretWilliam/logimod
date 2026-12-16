@@ -7,17 +7,31 @@ import fr.perret.logimod.LogiMod;
 import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 
 /**
  * A material, loaded from {@code data/<namespace>/logimod/material/<id>.json} and synced to clients.
  *
- * <p>Format: {@code {"color": "#RRGGBB"}}. Each feature adds its own optional section (chest, furnace, pipe...) in the
- * phase that introduces it.
+ * <p>Format:
+ *
+ * <pre>{@code
+ * {
+ *   "color": "#RRGGBB",          // tint of the grayscale textures
+ *   "hardness": 5.0,             // mining time of every block made of this material
+ *   "chest": {                   // optional: no section, no chest of this material
+ *     "slots": 54,               // multiple of 9; above 54 the chest is paginated
+ *     "module_slots": 2          // 0 to 4
+ *   }
+ * }
+ * }</pre>
+ *
+ * <p>The name shown in game is the translation key {@code material.<namespace>.<id>}, falling back to the id.
  */
-public record Material(int color) {
+public record Material(int color, float hardness, Optional<Chest> chest) {
     public static final ResourceKey<Registry<Material>> REGISTRY =
             ResourceKey.createRegistryKey(LogiMod.id("material"));
+    public static final int DEFAULT_COLOR = 0xFFFFFF;
 
     private static final Codec<Integer> COLOR_CODEC = Codec.STRING.comapFlatMap(
             value -> HexColor.parse(value).stream()
@@ -27,11 +41,32 @@ public record Material(int color) {
                     .orElseGet(() -> DataResult.error(() -> "Invalid color, expected #RRGGBB: " + value)),
             HexColor::format);
 
-    public static final Codec<Material> CODEC = RecordCodecBuilder.create(
-            instance -> instance.group(COLOR_CODEC.fieldOf("color").forGetter(Material::color))
-                    .apply(instance, Material::new));
+    public static final Codec<Material> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    COLOR_CODEC.fieldOf("color").forGetter(Material::color),
+                    Codec.floatRange(0.0F, Float.MAX_VALUE).fieldOf("hardness").forGetter(Material::hardness),
+                    Chest.CODEC.optionalFieldOf("chest").forGetter(Material::chest))
+            .apply(instance, Material::new));
 
     public static Optional<Material> resolve(RegistryAccess registries, ResourceKey<Material> key) {
         return registries.registry(REGISTRY).flatMap(registry -> registry.getOptional(key));
+    }
+
+    public static Component displayName(ResourceKey<Material> key) {
+        var id = key.location();
+        return Component.translatableWithFallback("material." + id.getNamespace() + "." + id.getPath(), id.getPath());
+    }
+
+    public record Chest(int slots, int moduleSlots) {
+        public static final int MAX_MODULE_SLOTS = 4;
+
+        public static final Codec<Chest> CODEC = RecordCodecBuilder.<Chest>create(instance -> instance.group(
+                                Codec.intRange(9, 9 * 6 * 64).fieldOf("slots").forGetter(Chest::slots),
+                                Codec.intRange(0, MAX_MODULE_SLOTS)
+                                        .fieldOf("module_slots")
+                                        .forGetter(Chest::moduleSlots))
+                        .apply(instance, Chest::new))
+                .validate(chest -> chest.slots() % 9 == 0
+                        ? DataResult.success(chest)
+                        : DataResult.error(() -> "Chest slots must be a multiple of 9: " + chest.slots()));
     }
 }

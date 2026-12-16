@@ -52,6 +52,11 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Renommage (enclume ou GUI). Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
 - Slots de modules présents dès la phase 1 (tri, filtre, compaction arrivent plus tard).
 - Inventaire exposé en `WorldlyContainer` : compatible hoppers et mods tiers sans code spécifique.
+- Section `chest` du matériau : `slots` (multiple de 9) et `module_slots` (0 à 4). La taille est fixée à la pose et sauvegardée avec le coffre : un data pack qui réduit un matériau ne supprime jamais d'items.
+- Casser un coffre lâche son contenu au sol (comme le vanilla) ; l'item garde le matériau et le nom, pas l'inventaire.
+- Dureté : `hardness` du matériau (champ commun à tous les blocs). Hache et pioche accélèrent le minage, aucun outil requis.
+- Menu : un type de menu par nombre de lignes (comme le vanilla), changement de page par clic de bouton de menu (pas de paquet personnalisé), shift-clic depuis l'inventaire du joueur vers toutes les pages.
+- Recettes : huit ingrédients autour d'un coffre en bois (`c:chests/wooden`) ; netherite : un lingot de netherite et sept diamants.
 
 ### 3.2 Coffres liés
 - Craft endgame. Une paire partage **un inventaire stocké dans `SavedData`** (identifié par un ID de lien), pas dans les chunks.

@@ -4,7 +4,8 @@
     {
       "function": "minecraft:copy_components",
       "include": [
-        "logimod:material"
+        "logimod:material",
+        "minecraft:custom_name"
       ],
       "source": "block_entity"
     }
@@ -20,11 +21,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "logimod:material_test_block"
+          "name": "logimod:chest"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "logimod:blocks/material_test_block"
+  "random_sequence": "logimod:blocks/chest"
 }
