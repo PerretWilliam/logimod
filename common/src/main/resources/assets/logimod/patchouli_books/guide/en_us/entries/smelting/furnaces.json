@@ -9,7 +9,7 @@
       "type": "patchouli:text"
     },
     {
-      "text": "$(l)Modules$() go on the right: 1 slot for copper, 2 for iron and gold, 3 for diamond and obsidian, 4 for netherite.$(br2)$(l)Speed$(): faster, but fewer items per fuel.$(br)$(l)Efficiency$(): the opposite.$(br2)Their material sets their strength, and their effects add up.",
+      "text": "$(l)Modules$() go on the left: 1 slot for copper, 2 for iron and gold, 3 for diamond and obsidian, 4 for netherite.$(br2)$(l)Speed$(): faster, but fewer items per fuel.$(br)$(l)Efficiency$(): the opposite.$(br2)Their material sets their strength, and their effects add up.",
       "type": "patchouli:text"
     },
     {

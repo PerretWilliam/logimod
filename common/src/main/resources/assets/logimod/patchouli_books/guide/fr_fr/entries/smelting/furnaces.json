@@ -9,7 +9,7 @@
       "type": "patchouli:text"
     },
     {
-      "text": "Les $(l)modules$() se placent à droite : 1 emplacement en cuivre, 2 en fer et en or, 3 en diamant et en obsidienne, 4 en netherite.$(br2)$(l)Vitesse$() : plus rapide, mais moins d'items par combustible.$(br)$(l)Rendement$() : l'inverse.$(br2)Leur matériau fixe leur force, et leurs effets se cumulent.",
+      "text": "Les $(l)modules$() se placent à gauche : 1 emplacement en cuivre, 2 en fer et en or, 3 en diamant et en obsidienne, 4 en netherite.$(br2)$(l)Vitesse$() : plus rapide, mais moins d'items par combustible.$(br)$(l)Rendement$() : l'inverse.$(br2)Leur matériau fixe leur force, et leurs effets se cumulent.",
       "type": "patchouli:text"
     },
     {

@@ -10,12 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
-/** Vanilla chest look, with page buttons above the grid, widened for the module slots. */
+/** Vanilla chest look, with page buttons above the grid and a module tab on the left. */
 public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
     private static final ResourceLocation BACKGROUND =
             ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
-
-    private static final int BACKGROUND_COLOR = 0xFFC6C6C6;
 
     private Button previous;
     private Button next;
@@ -32,21 +30,12 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
         int y = topPos + 4;
         previous = addRenderableWidget(
                 Button.builder(Component.literal("<"), button -> click(ChestMenu.PREVIOUS_PAGE_BUTTON))
-                        .bounds(leftPos + ModulePanel.VANILLA_WIDTH - 8 - 12 - 26 - 12, y, 12, 12)
+                        .bounds(leftPos + imageWidth - 8 - 12 - 26 - 12, y, 12, 12)
                         .build());
         next = addRenderableWidget(Button.builder(Component.literal(">"), button -> click(ChestMenu.NEXT_PAGE_BUTTON))
-                .bounds(leftPos + ModulePanel.VANILLA_WIDTH - 8 - 12, y, 12, 12)
+                .bounds(leftPos + imageWidth - 8 - 12, y, 12, 12)
                 .build());
         updateButtons();
-    }
-
-    /** The slot count arrives just after the screen opens: the first frame already has the right width. */
-    private void fitWidth() {
-        int width = ModulePanel.screenWidth(menu.moduleSlots());
-        if (imageWidth != width) {
-            imageWidth = width;
-            rebuildWidgets();
-        }
     }
 
     private void click(int button) {
@@ -69,7 +58,6 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        fitWidth();
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }
@@ -79,7 +67,7 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
         super.renderLabels(graphics, mouseX, mouseY);
         if (menu.pageCount() > 1) {
             String page = (menu.page() + 1) + "/" + menu.pageCount();
-            int centerX = ModulePanel.VANILLA_WIDTH - 8 - 12 - 13;
+            int centerX = imageWidth - 8 - 12 - 13;
             graphics.drawString(font, page, centerX - font.width(page) / 2, 6, 0x404040, false);
         }
     }
@@ -87,8 +75,8 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int gridHeight = menu.rows() * 18 + 17;
-        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, ModulePanel.VANILLA_WIDTH, gridHeight);
-        graphics.blit(BACKGROUND, leftPos, topPos + gridHeight, 0, 126, ModulePanel.VANILLA_WIDTH, 96);
+        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, gridHeight);
+        graphics.blit(BACKGROUND, leftPos, topPos + gridHeight, 0, 126, imageWidth, 96);
         // Hide the slots past the end of the inventory on the last page.
         for (int i = 0; i < menu.pageSlots(); i++) {
             Slot slot = menu.getSlot(i);
@@ -98,13 +86,16 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
                         topPos + slot.y - 1,
                         leftPos + slot.x + 17,
                         topPos + slot.y + 17,
-                        BACKGROUND_COLOR);
+                        ModulePanel.COLOR);
             }
         }
-        if (menu.moduleSlots() > 0) {
-            ModulePanel.widen(graphics, BACKGROUND, leftPos, topPos, 0, gridHeight);
-            ModulePanel.widen(graphics, BACKGROUND, leftPos, topPos + gridHeight, 126, 96);
-            ModulePanel.renderSlots(graphics, leftPos, topPos, menu.moduleSlots());
-        }
+        ModulePanel.render(graphics, BACKGROUND, 222, leftPos, topPos, menu.moduleSlots());
+    }
+
+    /** The module panel lies outside the vanilla frame: a click there is not a click outside the screen. */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
+        return !ModulePanel.contains(mouseX - guiLeft, mouseY - guiTop, menu.moduleSlots())
+                && super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton);
     }
 }

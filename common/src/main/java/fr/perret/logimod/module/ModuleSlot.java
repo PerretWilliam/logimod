@@ -7,12 +7,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A slot of the module column, on the right of the screen. Menus always add the maximum number of slots, because the
+ * A slot of the module tab, on the left of the screen. Menus always add the maximum number of slots, because the
  * client creates them before it knows the material: the ones past {@code activeSlots} are hidden.
  */
 public class ModuleSlot extends Slot {
-    public static final int X = 176;
-    public static final int Y = 18;
+    public static final int X = -14;
+    public static final int Y = 5;
 
     private final IntSupplier activeSlots;
     private final Predicate<ItemStack> accepted;

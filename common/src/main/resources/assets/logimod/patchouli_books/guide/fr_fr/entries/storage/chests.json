@@ -5,7 +5,7 @@
       "type": "patchouli:text"
     },
     {
-      "text": "Renomme un coffre à l'$(l)enclume$() : son nom s'affiche sur la face avant, visible jusqu'à 8 blocs.$(br2)Casser un coffre lâche son contenu ; le coffre garde son matériau et son nom.$(br2)Les entonnoirs et les tuyaux des autres mods s'en servent comme d'un coffre. Les slots de modules, à droite, accueilleront les modules de tri, de filtre et de compaction.",
+      "text": "Renomme un coffre à l'$(l)enclume$() : son nom s'affiche sur la face avant, visible jusqu'à 8 blocs.$(br2)Casser un coffre lâche son contenu ; le coffre garde son matériau et son nom.$(br2)Les entonnoirs et les tuyaux des autres mods s'en servent comme d'un coffre. Les slots de modules, à gauche, accueilleront les modules de tri, de filtre et de compaction.",
       "type": "patchouli:text"
     },
     {

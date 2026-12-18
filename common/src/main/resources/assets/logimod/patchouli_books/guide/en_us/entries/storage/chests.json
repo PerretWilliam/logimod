@@ -5,7 +5,7 @@
       "type": "patchouli:text"
     },
     {
-      "text": "Rename a chest in an $(l)anvil$(): its name is written on the front, visible from up to 8 blocks.$(br2)Breaking a chest drops its contents; the chest keeps its material and name.$(br2)Hoppers and pipes from other mods use it like any chest. Module slots, on the right, will hold the sorting, filter and compacting modules.",
+      "text": "Rename a chest in an $(l)anvil$(): its name is written on the front, visible from up to 8 blocks.$(br2)Breaking a chest drops its contents; the chest keeps its material and name.$(br2)Hoppers and pipes from other mods use it like any chest. Module slots, on the left, will hold the sorting, filter and compacting modules.",
       "type": "patchouli:text"
     },
     {
