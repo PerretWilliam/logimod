@@ -80,6 +80,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   - Vitesse / rendement : déplacent le ratio vitesse / consommation.
   - Duplication : chance de doubler le résultat des items des tags `c:ores` et `c:raw_materials` (garantie en netherite), contre plus de combustible. Les débris antiques sont dans `c:ores`, donc doublés aussi.
   - Réservoir à lave (phase 4) : le four consomme de la lave en fluide.
+- Écran : les slots de modules sont dans le cadre, élargi à droite à partir de la texture vanilla (aucune texture copiée, packs de ressources respectés). Même principe pour les coffres.
 - Les slots de modules des coffres et des fours sont séparés : tag `logimod:chest_modules` pour les coffres, modules de four uniquement dans les fours.
 - Faces comme le vanilla : dessus = items à cuire, côtés = combustible, dessous = résultat. Les modules ne sont pas accessibles aux tuyaux.
 - Recettes : huit ingrédients autour d'un four (`c:player_workstations/furnaces`) ; modules : quatre ingrédients autour d'un bloc de redstone (vitesse), d'un bâton de blaze (rendement) ou d'un bloc d'émeraude (duplication) ; netherite : un lingot, le reste en diamants.
