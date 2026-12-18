@@ -5,6 +5,10 @@
       "type": "patchouli:text"
     },
     {
+      "text": "$(l)Coffre double$() : pose deux coffres du même matériau côte à côte. Leurs slots et leurs emplacements de modules s'additionnent, sur un écran plus large. $(l)Accroupis-toi$() en posant pour les garder séparés.$(br2)Casser une moitié ne lâche que ses propres items.",
+      "type": "patchouli:text"
+    },
+    {
       "text": "Renomme un coffre à l'$(l)enclume$() : son nom s'affiche sur la face avant, visible jusqu'à 8 blocs.$(br2)Casser un coffre lâche son contenu ; le coffre garde son matériau et son nom.$(br2)Les entonnoirs et les tuyaux des autres mods s'en servent comme d'un coffre.",
       "type": "patchouli:text"
     },

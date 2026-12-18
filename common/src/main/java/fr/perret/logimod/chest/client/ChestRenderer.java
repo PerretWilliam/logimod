@@ -8,9 +8,12 @@ import fr.perret.logimod.chest.ChestBlock;
 import fr.perret.logimod.chest.ChestBlockEntity;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.registry.ModComponents;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -22,6 +25,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +34,6 @@ import org.jetbrains.annotations.Nullable;
  * tinted with the material color. The custom name is written on the sides when the camera is closer than 8 blocks.
  */
 public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
-    private static final ResourceLocation BASE_TEXTURE = LogiMod.id("textures/entity/chest/base.png");
     private static final double NAME_DISTANCE_SQR = 8 * 8;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int NAME_COLOR = 0xFFFFFFFF;
@@ -38,19 +41,27 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
 
     // Shared with the item renderer, which has no context of its own. Renderers are recreated on every resource
     // reload, which also clears the texture cache when a resource pack adds or removes a texture.
-    private static ModelPart bottom;
-    private static ModelPart lid;
-    private static ModelPart lock;
+    private static final Map<ChestType, Model> MODELS = new EnumMap<>(ChestType.class);
+
+    private record Model(ModelPart bottom, ModelPart lid, ModelPart lock, ResourceLocation baseTexture) {
+        static Model bake(BlockEntityRendererProvider.Context context, ModelLayerLocation layer, ChestType type) {
+            ModelPart root = context.bakeLayer(layer);
+            return new Model(
+                    root.getChild("bottom"),
+                    root.getChild("lid"),
+                    root.getChild("lock"),
+                    LogiMod.id("textures/entity/chest/base" + ChestTextures.suffix(type) + ".png"));
+        }
+    }
 
     private final BlockEntityRendererProvider.Context context;
 
     public ChestRenderer(BlockEntityRendererProvider.Context context) {
         this.context = context;
-        ModelPart root = context.bakeLayer(ModelLayers.CHEST);
-        bottom = root.getChild("bottom");
-        lid = root.getChild("lid");
-        lock = root.getChild("lock");
-        ChestTextures.TEXTURES.clear();
+        MODELS.put(ChestType.SINGLE, Model.bake(context, ModelLayers.CHEST, ChestType.SINGLE));
+        MODELS.put(ChestType.LEFT, Model.bake(context, ModelLayers.DOUBLE_CHEST_LEFT, ChestType.LEFT));
+        MODELS.put(ChestType.RIGHT, Model.bake(context, ModelLayers.DOUBLE_CHEST_RIGHT, ChestType.RIGHT));
+        ChestTextures.clear();
     }
 
     @Override
@@ -67,7 +78,9 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
                 -chest.getBlockState().getValue(ChestBlock.FACING).toYRot()));
         pose.translate(-0.5F, -0.5F, -0.5F);
         float openness = 1.0F - chest.getOpenNess(partialTick);
+        ChestType type = chest.getBlockState().getValue(ChestBlock.TYPE);
         renderModel(
+                type,
                 pose,
                 buffers,
                 light,
@@ -75,9 +88,9 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
                 chest.materialKey(),
                 chest.material(),
                 1.0F - openness * openness * openness);
-        Component name = chest.getCustomName();
+        Component name = chest.sharedName();
         if (name != null && isCameraClose(chest)) {
-            renderName(pose, buffers, light, name);
+            renderName(pose, buffers, light, name, type);
         }
         pose.popPose();
     }
@@ -89,18 +102,26 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
 
     /**
      * On the four sides of the body, under the lock, so the name reads whichever side faces the player. Light text with
-     * a dark outline stays readable on any material color.
+     * a dark outline stays readable on any material color. On a double chest, the right half writes it in the middle of
+     * the front and back, and each half on its own end.
      */
-    private void renderName(PoseStack pose, MultiBufferSource buffers, int light, Component name) {
+    private void renderName(PoseStack pose, MultiBufferSource buffers, int light, Component name, ChestType type) {
         Font font = context.getFont();
         FormattedCharSequence text = name.getVisualOrderText();
         int width = font.width(text);
-        float scale = Math.min(1.0F / 96.0F, 0.8F / width);
+        boolean isDouble = type != ChestType.SINGLE;
         for (int side = 0; side < 4; side++) {
+            boolean end = side % 2 == 1;
+            // Side 1 is +x, where the right half meets the left one.
+            if (type == ChestType.LEFT && side != 1 || type == ChestType.RIGHT && side == 1) {
+                continue;
+            }
+            float shift = !isDouble || end ? 0.0F : side == 0 ? 0.5F : -0.5F;
+            float scale = Math.min(1.0F / 96.0F, (isDouble && !end ? 1.7F : 0.8F) / width);
             pose.pushPose();
             pose.translate(0.5F, 0.0F, 0.5F);
             pose.mulPose(Axis.YP.rotationDegrees(side * 90.0F));
-            pose.translate(0.0F, 0.3F, 7.0F / 16.0F + 0.005F);
+            pose.translate(shift, 0.3F, 7.0F / 16.0F + 0.005F);
             pose.scale(scale, -scale, scale);
             font.drawInBatch8xOutline(
                     text,
@@ -117,17 +138,18 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
 
     /** Item form: closed chest facing the viewer. */
     public static void renderItem(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (bottom == null) {
+        if (MODELS.isEmpty()) {
             return;
         }
         ResourceKey<Material> key = stack.get(ModComponents.MATERIAL);
         var level = Minecraft.getInstance().level;
         Optional<Material> material =
                 key == null || level == null ? Optional.empty() : Material.resolve(level.registryAccess(), key);
-        renderModel(pose, buffers, light, overlay, key, material, 0.0F);
+        renderModel(ChestType.SINGLE, pose, buffers, light, overlay, key, material, 0.0F);
     }
 
     private static void renderModel(
+            ChestType type,
             PoseStack pose,
             MultiBufferSource buffers,
             int light,
@@ -135,15 +157,17 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
             @Nullable ResourceKey<Material> key,
             Optional<Material> material,
             float openness) {
-        Optional<ResourceLocation> texture = key == null ? Optional.empty() : ChestTextures.TEXTURES.get(key, material);
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture.orElse(BASE_TEXTURE)));
+        Optional<ResourceLocation> texture =
+                key == null ? Optional.empty() : ChestTextures.of(type).get(key, material);
+        Model model = MODELS.get(type);
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture.orElse(model.baseTexture())));
         int tint = texture.isPresent()
                 ? WHITE
                 : 0xFF000000 | material.map(Material::color).orElse(Material.DEFAULT_COLOR);
-        lid.xRot = -(openness * ((float) Math.PI / 2.0F));
-        lock.xRot = lid.xRot;
-        lid.render(pose, consumer, light, overlay, tint);
-        lock.render(pose, consumer, light, overlay, tint);
-        bottom.render(pose, consumer, light, overlay, tint);
+        model.lid().xRot = -(openness * ((float) Math.PI / 2.0F));
+        model.lock().xRot = model.lid().xRot;
+        model.lid().render(pose, consumer, light, overlay, tint);
+        model.lock().render(pose, consumer, light, overlay, tint);
+        model.bottom().render(pose, consumer, light, overlay, tint);
     }
 }

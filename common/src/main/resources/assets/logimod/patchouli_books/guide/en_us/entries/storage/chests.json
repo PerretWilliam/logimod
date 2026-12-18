@@ -5,6 +5,10 @@
       "type": "patchouli:text"
     },
     {
+      "text": "$(l)Double chest$(): place two chests of the same material side by side. Their slots and module slots add up, on a wider screen. $(l)Sneak$() while placing to keep them apart.$(br2)Breaking one half only drops its own items.",
+      "type": "patchouli:text"
+    },
+    {
       "text": "Rename a chest in an $(l)anvil$(): its name is written on the front, visible from up to 8 blocks.$(br2)Breaking a chest drops its contents; the chest keeps its material and name.$(br2)Hoppers and pipes from other mods use it like any chest.",
       "type": "patchouli:text"
     },

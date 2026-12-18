@@ -86,7 +86,9 @@ public class ItemPipeBlockEntity extends PipeBlockEntity {
             return true;
         }
         BlockState state = level.getBlockState(source);
-        return state.getBlock() instanceof ChestBlock
+        // Vanilla chests and ours share these properties.
+        return state.hasProperty(ChestBlock.TYPE)
+                && state.hasProperty(ChestBlock.FACING)
                 && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
                 && source.relative(ChestBlock.getConnectedDirection(state)).equals(target);
     }
