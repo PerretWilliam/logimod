@@ -1,6 +1,7 @@
 package fr.perret.logimod.chest;
 
 import fr.perret.logimod.material.Material;
+import fr.perret.logimod.module.ModuleSlot;
 import fr.perret.logimod.registry.ModMenus;
 import fr.perret.logimod.registry.ModTags;
 import net.minecraft.world.Container;
@@ -25,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
 public class ChestMenu extends AbstractContainerMenu {
     public static final int PREVIOUS_PAGE_BUTTON = 0;
     public static final int NEXT_PAGE_BUTTON = 1;
-    public static final int MODULE_SLOT_X = 181;
 
     private static final int PAGE = 0;
     private static final int SIZE = 1;
@@ -58,8 +58,8 @@ public class ChestMenu extends AbstractContainerMenu {
                 addSlot(new PageSlot(page, column + row * ChestPages.COLUMNS, 8 + column * 18, 18 + row * 18));
             }
         }
-        for (int i = 0; i < Material.Chest.MAX_MODULE_SLOTS; i++) {
-            addSlot(new ModuleSlot(modules, i, MODULE_SLOT_X, 18 + i * 18));
+        for (int i = 0; i < Material.MAX_MODULE_SLOTS; i++) {
+            addSlot(new ModuleSlot(modules, i, this::moduleSlots, stack -> stack.is(ModTags.CHEST_MODULES)));
         }
         int inventoryY = 18 + rows * 18 + 13;
         for (int row = 0; row < 3; row++) {
@@ -79,7 +79,7 @@ public class ChestMenu extends AbstractContainerMenu {
                 inventory,
                 rows,
                 new SimpleContainer(rows * ChestPages.COLUMNS),
-                new SimpleContainer(Material.Chest.MAX_MODULE_SLOTS),
+                new SimpleContainer(Material.MAX_MODULE_SLOTS),
                 new SimpleContainerData(3),
                 null);
     }
@@ -150,13 +150,13 @@ public class ChestMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        int playerStart = pageSlots() + Material.Chest.MAX_MODULE_SLOTS;
+        int playerStart = pageSlots() + Material.MAX_MODULE_SLOTS;
         if (index < playerStart) {
             if (!moveItemStackTo(stack, playerStart, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
         } else {
-            if (stack.is(ModTags.MODULES)) {
+            if (stack.is(ModTags.CHEST_MODULES)) {
                 moveItemStackTo(stack, pageSlots(), playerStart, false);
             }
             if (chest != null) {
@@ -227,27 +227,6 @@ public class ChestMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(ItemStack stack) {
             return isActive();
-        }
-    }
-
-    private class ModuleSlot extends Slot {
-        ModuleSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
-        }
-
-        @Override
-        public boolean isActive() {
-            return getContainerSlot() < moduleSlots();
-        }
-
-        @Override
-        public boolean mayPlace(ItemStack stack) {
-            return isActive() && stack.is(ModTags.MODULES);
-        }
-
-        @Override
-        public int getMaxStackSize() {
-            return 1;
         }
     }
 

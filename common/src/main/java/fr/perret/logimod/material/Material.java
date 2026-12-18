@@ -4,7 +4,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.furnace.FurnaceModuleType;
+import fr.perret.logimod.furnace.FurnaceStats;
 import fr.perret.logimod.pipe.PipeSpeed;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -32,6 +35,18 @@ import net.minecraft.util.ExtraCodecs;
  *     "interval_ticks": 10,      // ticks between two transfers
  *     "ticks_per_block": 0.2,    // ticks added per block of distance, above 0
  *     "items_per_op": 8          // items moved by one transfer
+ *   },
+ *   "furnace": {                 // optional: no section, no furnace of this material
+ *     "speed": 1.5,              // cooking speed, 1 for a vanilla furnace
+ *     "fuel_multiplier": 1.4,    // items cooked per fuel, 1 for a vanilla furnace
+ *     "module_slots": 2          // 0 to 4
+ *   },
+ *   "furnace_modules": {         // optional: the furnace modules that exist in this material
+ *     "speed": {                 // "speed", "efficiency" or "duplication"
+ *       "speed": 1.2,            // optional, multiplies the speed of the furnace
+ *       "fuel_multiplier": 0.9,  // optional, multiplies the fuel multiplier of the furnace
+ *       "duplication": 0.0       // optional, 0 to 1: chance to double the result of ores, added up
+ *     }
  *   }
  * }
  * }</pre>
@@ -44,7 +59,10 @@ public record Material(
         float hardness,
         Optional<Float> blastResistance,
         Optional<Chest> chest,
-        Optional<PipeSpeed> pipe) {
+        Optional<PipeSpeed> pipe,
+        Optional<Furnace> furnace,
+        Map<FurnaceModuleType, FurnaceStats> furnaceModules) {
+    public static final int MAX_MODULE_SLOTS = 4;
     public static final ResourceKey<Registry<Material>> REGISTRY =
             ResourceKey.createRegistryKey(LogiMod.id("material"));
     public static final int DEFAULT_COLOR = 0xFFFFFF;
@@ -63,6 +81,16 @@ public record Material(
                     ExtraCodecs.POSITIVE_INT.fieldOf("items_per_op").forGetter(PipeSpeed::itemsPerOp))
             .apply(instance, PipeSpeed::new));
 
+    private static final Codec<FurnaceStats> MODULE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("speed", 1.0F).forGetter(FurnaceStats::speed),
+                    ExtraCodecs.POSITIVE_FLOAT
+                            .optionalFieldOf("fuel_multiplier", 1.0F)
+                            .forGetter(FurnaceStats::fuelMultiplier),
+                    Codec.floatRange(0.0F, 1.0F)
+                            .optionalFieldOf("duplication", 0.0F)
+                            .forGetter(FurnaceStats::duplication))
+            .apply(instance, FurnaceStats::new));
+
     public static final Codec<Material> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     COLOR_CODEC.fieldOf("color").forGetter(Material::color),
                     ResourceLocation.CODEC.optionalFieldOf("texture").forGetter(Material::texture),
@@ -71,7 +99,11 @@ public record Material(
                             .optionalFieldOf("blast_resistance")
                             .forGetter(Material::blastResistance),
                     Chest.CODEC.optionalFieldOf("chest").forGetter(Material::chest),
-                    PIPE_CODEC.optionalFieldOf("pipe").forGetter(Material::pipe))
+                    PIPE_CODEC.optionalFieldOf("pipe").forGetter(Material::pipe),
+                    Furnace.CODEC.optionalFieldOf("furnace").forGetter(Material::furnace),
+                    Codec.unboundedMap(FurnaceModuleType.CODEC, MODULE_CODEC)
+                            .optionalFieldOf("furnace_modules", Map.of())
+                            .forGetter(Material::furnaceModules))
             .apply(instance, Material::new));
 
     /** Resistance to explosions; defaults to the hardness, as for vanilla blocks built with a single strength. */
@@ -89,8 +121,6 @@ public record Material(
     }
 
     public record Chest(int slots, int moduleSlots) {
-        public static final int MAX_MODULE_SLOTS = 4;
-
         public static final Codec<Chest> CODEC = RecordCodecBuilder.<Chest>create(instance -> instance.group(
                                 Codec.intRange(9, 9 * 6 * 64).fieldOf("slots").forGetter(Chest::slots),
                                 Codec.intRange(0, MAX_MODULE_SLOTS)
@@ -100,5 +130,15 @@ public record Material(
                 .validate(chest -> chest.slots() % 9 == 0
                         ? DataResult.success(chest)
                         : DataResult.error(() -> "Chest slots must be a multiple of 9: " + chest.slots()));
+    }
+
+    public record Furnace(float speed, float fuelMultiplier, int moduleSlots) {
+        public static final Codec<Furnace> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                        ExtraCodecs.POSITIVE_FLOAT.fieldOf("speed").forGetter(Furnace::speed),
+                        ExtraCodecs.POSITIVE_FLOAT.fieldOf("fuel_multiplier").forGetter(Furnace::fuelMultiplier),
+                        Codec.intRange(0, MAX_MODULE_SLOTS)
+                                .fieldOf("module_slots")
+                                .forGetter(Furnace::moduleSlots))
+                .apply(instance, Furnace::new));
     }
 }

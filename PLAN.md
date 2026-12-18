@@ -25,6 +25,11 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   "blast_resistance": 5.0,
   "chest":   { "slots": 54, "module_slots": 2 },
   "furnace": { "speed": 1.5, "fuel_multiplier": 1.4, "module_slots": 2 },
+  "furnace_modules": {
+    "speed":       { "speed": 1.2, "fuel_multiplier": 0.9 },
+    "efficiency":  { "speed": 0.9, "fuel_multiplier": 1.2 },
+    "duplication": { "duplication": 0.2, "fuel_multiplier": 0.85 }
+  },
   "pipe":    { "interval_ticks": 10, "ticks_per_block": 0.2, "items_per_op": 8 },
   "craft_table": { "recipes": 3, "cooldown_ticks": 20 }
 }
@@ -42,7 +47,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   1. `assets/<namespace>/textures/entity/chest/<material>.png` → **texture personnalisée** par matériau (la nôtre ou celle d'un resource pack / mod tiers) ;
   2. sinon, si le matériau a un champ `texture` (texture de bloc, ex. `minecraft:block/iron_block`), texture construite en jeu depuis ce bloc : chaque face y est découpée dans la disposition du coffre vanilla, bords assombris (éclaircis si le bloc est sombre), intérieur sombre. Lue dans les ressources du joueur : aucune texture vanilla n'est copiée dans le mod, et un resource pack qui change le bloc change le coffre ;
   3. sinon texture de base en niveaux de gris teintée par `color`.
-- **Four** : même principe que le coffre, rendu par BER (le nombre de fours reste faible, coût négligeable). Texture `assets/<namespace>/textures/entity/furnace/<material>.png` (+ `<material>_lit.png` allumé) si présente, sinon base teintée (`base.png` / `base_lit.png`). Format : planche 48×16, faces [avant | côté | dessus].
+- **Four** : même principe que le coffre, rendu par BER (le nombre de fours reste faible, coût négligeable) et même ordre de recherche : `assets/<namespace>/textures/entity/furnace/<material>.png` (+ `<material>_lit.png` allumé), sinon texture construite depuis le bloc du matériau avec les ouvertures et le feu du four vanilla, sinon base teintée (`base.png` / `base_lit.png`). Format : planche 48×16, faces [avant | côté | dessus].
 - **Coffre** : format d'entité du coffre vanilla (64×64), base `entity/chest/base.png`.
 - **Tuyaux** : modèle JSON multipart (cœur + un bras par face connectée), texture en niveaux de gris teintée par `color` (`BlockColor` / `ItemColor`), collier non teinté contre un inventaire (entrée : orange et large ; sortie : bleu et étroit). Pas de texture par matériau (il y en a des centaines dans un monde, on garde le rendu statique).
 - Résultat : 1 texture de référence par type de bloc + les textures de coffre et de four qu'on a envie de dessiner.
@@ -68,12 +73,17 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Casser un coffre lié rompt le lien : l'inventaire reste dans l'autre coffre (devenu coffre simple de même capacité). Casser le dernier lâche le contenu au sol. Un coffre lié cassé redevient un item non lié : impossible de « transporter » un lien.
 
 ### 3.3 Fours
-- Tiers : `speed` plus élevé, `fuel_multiplier` plus élevé. Plus de `module_slots` aux tiers hauts.
-- Modules (tier en composant d'item) :
+- Section `furnace` du matériau : `speed`, `fuel_multiplier` (items cuits par combustible) et `module_slots` (0 à 4), relatifs au four vanilla. Aller plus vite ne change pas le nombre d'items par combustible.
+- Les temps gardent leurs unités vanilla (200 par item, 1600 pour un charbon) ; un four plus rapide avance par plus grands pas. Au plus un item par tick.
+- Matériaux ayant des fours : cuivre, fer, or, diamant, obsidienne, netherite.
+- Modules : un item par type, son tier est son **matériau** (composant `logimod:material`, comme les blocs). Effets dans la section `furnace_modules` du matériau : `speed` et `fuel_multiplier` se multiplient, `duplication` s'additionne (plafond 100 %). Modules en cuivre, fer, or, diamant, netherite.
   - Vitesse / rendement : déplacent le ratio vitesse / consommation.
-  - Duplication : chance de doubler le résultat des items du tag `c:ores` et `c:raw_materials` (garantie au tier max). Ne s'applique pas aux sorties de compaction ou de craft.
+  - Duplication : chance de doubler le résultat des items des tags `c:ores` et `c:raw_materials` (garantie en netherite), contre plus de combustible. Les débris antiques sont dans `c:ores`, donc doublés aussi.
   - Réservoir à lave (phase 4) : le four consomme de la lave en fluide.
-- Utilise le type de recette `smelting` vanilla : compatible avec les recettes des autres mods.
+- Les slots de modules des coffres et des fours sont séparés : tag `logimod:chest_modules` pour les coffres, modules de four uniquement dans les fours.
+- Faces comme le vanilla : dessus = items à cuire, côtés = combustible, dessous = résultat. Les modules ne sont pas accessibles aux tuyaux.
+- Recettes : huit ingrédients autour d'un four (`c:player_workstations/furnaces`) ; modules : quatre ingrédients autour d'un bloc de redstone (vitesse), d'un bâton de blaze (rendement) ou d'un bloc d'émeraude (duplication) ; netherite : un lingot, le reste en diamants.
+- Utilise le type de recette `smelting` vanilla et le livre de recettes du four : compatible avec les recettes des autres mods. L'infobulle de la flèche donne vitesse et rendement, modules compris.
 
 ### 3.4 Tuyaux d'items
 - **Transfert direct à intervalle**, pas d'items simulés en transit.

@@ -6,10 +6,29 @@
     "module_slots": 4
   },
   "color": "#4D494D",
+  "furnace": {
+    "fuel_multiplier": 3,
+    "module_slots": 4,
+    "speed": 5
+  },
   "texture": "minecraft:block/netherite_block",
   "pipe": {
     "items_per_op": 64,
     "interval_ticks": 4,
     "ticks_per_block": 0.05
+  },
+  "furnace_modules": {
+    "efficiency": {
+      "fuel_multiplier": 1.5,
+      "speed": 0.8
+    },
+    "speed": {
+      "fuel_multiplier": 0.75,
+      "speed": 1.5
+    },
+    "duplication": {
+      "fuel_multiplier": 0.5,
+      "duplication": 1
+    }
   }
 }

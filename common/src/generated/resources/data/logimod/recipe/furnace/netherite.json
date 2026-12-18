@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "F": {
+      "tag": "c:player_workstations/furnaces"
+    },
+    "N": {
+      "tag": "c:ingots/netherite"
+    }
+  },
+  "pattern": [
+    "DND",
+    "DFD",
+    "DDD"
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:netherite"
+    },
+    "count": 1,
+    "id": "logimod:furnace"
+  }
+}

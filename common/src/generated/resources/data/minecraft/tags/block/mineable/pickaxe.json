@@ -2,6 +2,7 @@
   "values": [
     "logimod:chest",
     "logimod:item_pipe",
-    "logimod:item_pipe_bridge"
+    "logimod:item_pipe_bridge",
+    "logimod:furnace"
   ]
 }
