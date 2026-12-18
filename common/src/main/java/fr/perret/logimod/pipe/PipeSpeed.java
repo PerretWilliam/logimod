@@ -5,9 +5,9 @@ package fr.perret.logimod.pipe;
  *
  * @param intervalTicks ticks between two transfers, before counting the distance
  * @param ticksPerBlock ticks added per block of distance; above 0, so that a long pipe is never as fast as a short one
- * @param itemsPerOp items moved by one transfer
+ * @param amountPerOp items, or mB of fluid, moved by one transfer
  */
-public record PipeSpeed(int intervalTicks, float ticksPerBlock, int itemsPerOp) {
+public record PipeSpeed(int intervalTicks, float ticksPerBlock, int amountPerOp) {
     /** Speed of a pipe without a material, or whose material has no pipe section. */
     public static final PipeSpeed DEFAULT = new PipeSpeed(20, 1.0F, 1);
 
@@ -16,7 +16,7 @@ public record PipeSpeed(int intervalTicks, float ticksPerBlock, int itemsPerOp) 
         return new PipeSpeed(
                 Math.max(intervalTicks, other.intervalTicks),
                 Math.max(ticksPerBlock, other.ticksPerBlock),
-                Math.min(itemsPerOp, other.itemsPerOp));
+                Math.min(amountPerOp, other.amountPerOp));
     }
 
     public int interval(int distance) {

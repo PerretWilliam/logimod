@@ -17,12 +17,17 @@ import net.minecraft.world.item.crafting.RecipeType;
 
 /** The vanilla furnace menu, recipe book included, followed by the module slots. */
 public class FurnaceMenu extends AbstractFurnaceMenu {
-    // Indices of the info data; the last three are percentages.
+    // Indices of the info data; speed, fuel and duplication are percentages.
     static final int MODULE_SLOTS = 0;
     static final int SPEED = 1;
     static final int FUEL = 2;
     static final int DUPLICATION = 3;
-    static final int INFO_COUNT = 4;
+    static final int LAVA = 4;
+    static final int LAVA_CAPACITY = 5;
+    static final int INFO_COUNT = 6;
+
+    /** In mB: amounts are synced as shorts, too small for mB. */
+    static final int LAVA_UNIT = 10;
 
     /** Vanilla adds 3 furnace slots then the 36 of the player. */
     private static final int PLAYER_START = SLOT_COUNT;
@@ -66,7 +71,16 @@ public class FurnaceMenu extends AbstractFurnaceMenu {
     }
 
     public FurnaceStats stats() {
-        return new FurnaceStats(info.get(SPEED) / 100.0F, info.get(FUEL) / 100.0F, info.get(DUPLICATION) / 100.0F);
+        return new FurnaceStats(
+                info.get(SPEED) / 100.0F,
+                info.get(FUEL) / 100.0F,
+                info.get(DUPLICATION) / 100.0F,
+                info.get(LAVA_CAPACITY) * LAVA_UNIT);
+    }
+
+    /** Lava in the tank, in mB. */
+    public int lava() {
+        return info.get(LAVA) * LAVA_UNIT;
     }
 
     @Override

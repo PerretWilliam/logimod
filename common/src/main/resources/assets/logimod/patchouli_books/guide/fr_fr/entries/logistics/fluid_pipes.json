@@ -1,0 +1,41 @@
+{
+  "pages": [
+    {
+      "text": "Les tuyaux de fluides se connectent entre eux, aux $(l)chaudrons$() et aux réservoirs des autres mods. Comme pour les items, un clic de $(l)clé$() sur le bras qui touche la source en fait une $(l)entrée$(), et le fluide va au réservoir le plus proche qui a de la place.$(br2)Ils ne pompent jamais l'eau ou la lave du monde.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Cuivre, fer et or déplacent 1 seau à la fois, de plus en plus souvent ; $(l)diamant$() en déplace 2 et $(l)netherite$() 4.$(br2)Les chaudrons ne traitent que des seaux entiers. Quand rien n'a de place, le fluide attend dans le tuyau d'entrée : le casser perd ce fluide.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Utilise la clé sur un côté sans réservoir pour l'$(l)ouvrir$() : le tuyau déverse un bloc de fluide dans le monde pour chaque seau.$(br2)Clique encore pour le refermer.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Un réseau transporte $(l)un seul fluide$(). Si l'eau et la lave se rencontrent, de l'$(l)obsidienne$() bouche l'entrée où arrive le second, et tout le réseau s'arrête.$(br2)Retire une des deux sources, puis casse ce tuyau et repose-le pour nettoyer.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Ferme à lave$() : une stalactite sous un bloc surmonté de lave remplit lentement le chaudron placé dessous. Relie ce chaudron à un four équipé d'un $(l)module réservoir à lave$() : il cuit sans autre combustible.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:fluid_pipe/iron",
+      "recipe": "logimod:fluid_pipe/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:fluid_pipe/diamond",
+      "recipe": "logimod:fluid_pipe/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe": "logimod:fluid_pipe/netherite",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Tuyaux de fluides",
+  "icon": "logimod:fluid_pipe",
+  "category": "logimod:logistics"
+}

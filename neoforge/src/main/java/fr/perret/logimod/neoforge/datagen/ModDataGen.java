@@ -2,12 +2,15 @@ package fr.perret.logimod.neoforge.datagen;
 
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.material.Material;
+import fr.perret.logimod.pipe.FluidPipeBlock;
 import fr.perret.logimod.pipe.ItemPipeBlock;
+import fr.perret.logimod.pipe.PipeBlock;
 import fr.perret.logimod.pipe.PipeConnection;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModItems;
 import fr.perret.logimod.registry.ModTags;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -123,6 +126,15 @@ public final class ModDataGen {
                                 Map.entry("tooltip.logimod.slots", "Slots: %s"),
                                 Map.entry("tooltip.logimod.module_slots", "Module slots: %s"),
                                 Map.entry("tooltip.logimod.blast_resistance", "Blast resistance: %s"),
+                                Map.entry("block.logimod.fluid_pipe", "Fluid Pipe"),
+                                Map.entry("block.logimod.fluid_pipe.material", "%s Fluid Pipe"),
+                                Map.entry("item.logimod.lava_module", "Lava Tank Module"),
+                                Map.entry("item.logimod.lava_module.material", "%s Lava Tank Module"),
+                                Map.entry("tooltip.logimod.furnace.lava_capacity", "Lava tank: %s mB"),
+                                Map.entry("tooltip.logimod.furnace.lava", "Lava: %s / %s mB"),
+                                Map.entry("message.logimod.fluid_pipe.input", "Input: takes fluid from the tank"),
+                                Map.entry("message.logimod.fluid_pipe.output", "Output: fills the tank"),
+                                Map.entry("message.logimod.fluid_pipe.spill", "Open: pours fluid into the world"),
                                 Map.entry("item.logimod.wrench", "Wrench"),
                                 Map.entry("message.logimod.pipe.none", "Disabled"),
                                 Map.entry("message.logimod.pipe.pipe", "Connected"),
@@ -179,6 +191,16 @@ public final class ModDataGen {
                                 Map.entry("tooltip.logimod.slots", "Emplacements : %s"),
                                 Map.entry("tooltip.logimod.module_slots", "Emplacements de modules : %s"),
                                 Map.entry("tooltip.logimod.blast_resistance", "Résistance aux explosions : %s"),
+                                Map.entry("block.logimod.fluid_pipe", "Tuyau de fluides"),
+                                Map.entry("block.logimod.fluid_pipe.material", "Tuyau de fluides en %s"),
+                                Map.entry("item.logimod.lava_module", "Module réservoir à lave"),
+                                Map.entry("item.logimod.lava_module.material", "Module réservoir à lave en %s"),
+                                Map.entry("tooltip.logimod.furnace.lava_capacity", "Réservoir à lave : %s mB"),
+                                Map.entry("tooltip.logimod.furnace.lava", "Lave : %s / %s mB"),
+                                Map.entry("message.logimod.fluid_pipe.input", "Entrée : prend le fluide du réservoir"),
+                                Map.entry("message.logimod.fluid_pipe.output", "Sortie : remplit le réservoir"),
+                                Map.entry(
+                                        "message.logimod.fluid_pipe.spill", "Ouvert : déverse le fluide dans le monde"),
                                 Map.entry("item.logimod.wrench", "Clé de réglage"),
                                 Map.entry("message.logimod.pipe.none", "Désactivé"),
                                 Map.entry("message.logimod.pipe.pipe", "Connecté"),
@@ -211,6 +233,9 @@ public final class ModDataGen {
     }
 
     private static final class BlockStates extends BlockStateProvider {
+        /** Shared by every pipe: building a model again would add its box again. */
+        private final Map<String, ModelFile> collars = new HashMap<>();
+
         BlockStates(PackOutput output, ExistingFileHelper files) {
             super(output, LogiMod.MOD_ID, files);
         }
@@ -224,6 +249,7 @@ public final class ModDataGen {
 
             pipe(ModBlocks.ITEM_PIPE, "item_pipe", 5);
             pipe(ModBlocks.ITEM_PIPE_BRIDGE, "item_pipe_bridge", 4);
+            fluidPipe();
             itemModels().basicItem(ModItems.WRENCH);
 
             // Drawn by FurnaceRenderer, with the particles of the vanilla furnace.
@@ -231,7 +257,7 @@ public final class ModDataGen {
             simpleBlock(ModBlocks.FURNACE, models().getBuilder("furnace").texture("particle", furnaceParticle));
             itemModels().withExistingParent("furnace", mcLoc("item/chest")).texture("particle", furnaceParticle);
             // Furnace modules: a frame in the color of the material. Chest modules have no tier: a wooden frame.
-            for (String module : List.of("speed_module", "efficiency_module", "duplication_module")) {
+            for (String module : List.of("speed_module", "efficiency_module", "duplication_module", "lava_module")) {
                 module(module, "module");
             }
             for (String module : List.of("sorting_module", "filter_module", "compacting_module")) {
@@ -244,6 +270,48 @@ public final class ModDataGen {
                     .withExistingParent(name, mcLoc("item/generated"))
                     .texture("layer0", modLoc("item/" + frame))
                     .texture("layer1", modLoc("item/" + name));
+        }
+
+        /** Glass in a frame of the material, around the fluid drawn by FluidPipeRenderer; obsidian when clogged. */
+        private void fluidPipe() {
+            var block = ModBlocks.FLUID_PIPE;
+            var glass = modLoc("block/fluid_pipe");
+            var core = models().getBuilder("block/fluid_pipe_core")
+                    .renderType("cutout")
+                    .texture("particle", glass)
+                    .texture("glass", glass);
+            box(core, "#glass", 4, 4, 4, 12, 12, 12, true);
+            var clogged = models().getBuilder("block/fluid_pipe_clogged")
+                    .texture("particle", mcLoc("block/obsidian"))
+                    .texture("core", mcLoc("block/obsidian"));
+            box(clogged, "#core", 4, 4, 4, 12, 12, 12, false);
+            var arm = models().getBuilder("block/fluid_pipe_arm")
+                    .renderType("cutout")
+                    .texture("particle", glass)
+                    .texture("glass", glass);
+            tube(arm, 0, 4);
+
+            var parts = getMultipartBuilder(block);
+            parts.part().modelFile(core).addModel().condition(FluidPipeBlock.CLOGGED, false);
+            parts.part().modelFile(clogged).addModel().condition(FluidPipeBlock.CLOGGED, true);
+            connections(parts, block, arm);
+
+            var item = itemModels()
+                    .withExistingParent("fluid_pipe", mcLoc("block/block"))
+                    .renderType("cutout")
+                    .texture("glass", glass);
+            box(item, "#glass", 4, 4, 4, 12, 12, 12, true);
+            tube(item, 0, 4);
+            tube(item, 12, 16);
+        }
+
+        /** An arm without its ends, so that the fluid reads as one stream from pipe to pipe. */
+        private static void tube(ModelBuilder<?> model, int z1, int z2) {
+            var element = model.element().from(5, 5, z1).to(11, 11, z2);
+            for (Direction face : List.of(Direction.UP, Direction.DOWN, Direction.WEST, Direction.EAST)) {
+                element.face(face).texture("#glass").tintindex(0).end();
+            }
+            element.end();
         }
 
         /** A core, one arm per connected face and a colored collar against inventories. */
@@ -259,19 +327,7 @@ public final class ModDataGen {
 
             var parts =
                     getMultipartBuilder(block).part().modelFile(core).addModel().end();
-            for (Direction face : Direction.values()) {
-                var property = block.connection(face);
-                part(parts, arm, face)
-                        .condition(
-                                property,
-                                property.getPossibleValues().stream()
-                                        .filter(connection -> connection != PipeConnection.NONE)
-                                        .toArray(PipeConnection[]::new));
-                if (!block.isBridge()) {
-                    part(parts, collar("input", 3), face).condition(property, PipeConnection.INPUT);
-                    part(parts, collar("output", 4), face).condition(property, PipeConnection.OUTPUT);
-                }
-            }
+            connections(parts, block, arm);
 
             // In the inventory: a straight pipe, or a crossing for the bridge.
             var item = itemModels()
@@ -287,8 +343,28 @@ public final class ModDataGen {
             }
         }
 
+        private void connections(MultiPartBlockStateBuilder parts, PipeBlock block, ModelFile arm) {
+            for (Direction face : Direction.values()) {
+                var property = block.connection(face);
+                part(parts, arm, face)
+                        .condition(
+                                property,
+                                property.getPossibleValues().stream()
+                                        .filter(connection -> connection != PipeConnection.NONE)
+                                        .toArray(PipeConnection[]::new));
+                if (!block.isBridge()) {
+                    part(parts, collar("input", 3), face).condition(property, PipeConnection.INPUT);
+                    part(parts, collar("output", 4), face).condition(property, PipeConnection.OUTPUT);
+                }
+            }
+        }
+
         /** The input collar is wider than the output one, so that they differ by more than their color. */
         private ModelFile collar(String name, int min) {
+            return collars.computeIfAbsent(name, key -> newCollar(key, min));
+        }
+
+        private ModelFile newCollar(String name, int min) {
             var texture = modLoc("block/item_pipe_" + name);
             var collar = models().getBuilder("block/item_pipe_" + name)
                     .texture("particle", texture)
@@ -298,7 +374,15 @@ public final class ModDataGen {
         }
 
         private static void box(
-                ModelBuilder<?> model, String texture, int x1, int y1, int z1, int x2, int y2, int z2, boolean tinted) {
+                ModelBuilder<?> model,
+                String texture,
+                float x1,
+                float y1,
+                float z1,
+                float x2,
+                float y2,
+                float z2,
+                boolean tinted) {
             model.element()
                     .from(x1, y1, z1)
                     .to(x2, y2, z2)
@@ -348,7 +432,12 @@ public final class ModDataGen {
 
         @Override
         protected Iterable<Block> getKnownBlocks() {
-            return List.of(ModBlocks.CHEST, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE, ModBlocks.FURNACE);
+            return List.of(
+                    ModBlocks.CHEST,
+                    ModBlocks.ITEM_PIPE,
+                    ModBlocks.ITEM_PIPE_BRIDGE,
+                    ModBlocks.FLUID_PIPE,
+                    ModBlocks.FURNACE);
         }
     }
 
@@ -433,6 +522,7 @@ public final class ModDataGen {
             module(output, ModItems.SPEED_MODULE, "speed_module", Tags.Items.STORAGE_BLOCKS_REDSTONE);
             module(output, ModItems.EFFICIENCY_MODULE, "efficiency_module", Tags.Items.RODS_BLAZE);
             module(output, ModItems.DUPLICATION_MODULE, "duplication_module", Tags.Items.STORAGE_BLOCKS_EMERALD);
+            module(output, ModItems.LAVA_MODULE, "lava_module", Tags.Items.BUCKETS_LAVA);
             chestModule(output, ModItems.SORTING_MODULE, Items.COMPARATOR);
             chestModule(output, ModItems.FILTER_MODULE, Items.HOPPER);
             chestModule(output, ModItems.COMPACTING_MODULE, Items.PISTON);
@@ -454,7 +544,26 @@ public final class ModDataGen {
                         .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
                         .unlockedBy("has_ingredient", has(ingredient))
                         .save(output, LogiMod.id("item_pipe_bridge/" + material));
+                ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.FLUID_PIPE, 8, material))
+                        .pattern("###")
+                        .pattern("GBG")
+                        .pattern("###")
+                        .define('#', ingredient)
+                        .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
+                        .define('B', Tags.Items.BUCKETS_EMPTY)
+                        .unlockedBy("has_ingredient", has(ingredient))
+                        .save(output, LogiMod.id("fluid_pipe/" + material));
             });
+            ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.FLUID_PIPE, 8, "netherite"))
+                    .pattern("DND")
+                    .pattern("GBG")
+                    .pattern("DDD")
+                    .define('D', Tags.Items.GEMS_DIAMOND)
+                    .define('N', Tags.Items.INGOTS_NETHERITE)
+                    .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
+                    .define('B', Tags.Items.BUCKETS_EMPTY)
+                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
+                    .save(output, LogiMod.id("fluid_pipe/netherite"));
             ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE, 8, "netherite"))
                     .pattern("DND")
                     .pattern("GGG")
@@ -494,7 +603,12 @@ public final class ModDataGen {
             // Wooden and metal chests share one block: either tool mines it faster, none is required.
             tag(BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.CHEST);
             tag(BlockTags.MINEABLE_WITH_PICKAXE)
-                    .add(ModBlocks.CHEST, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE, ModBlocks.FURNACE);
+                    .add(
+                            ModBlocks.CHEST,
+                            ModBlocks.ITEM_PIPE,
+                            ModBlocks.ITEM_PIPE_BRIDGE,
+                            ModBlocks.FLUID_PIPE,
+                            ModBlocks.FURNACE);
         }
     }
 

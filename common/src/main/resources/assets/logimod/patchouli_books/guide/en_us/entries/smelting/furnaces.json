@@ -17,6 +17,10 @@
       "type": "patchouli:text"
     },
     {
+      "text": "The $(l)lava tank$() module lets the furnace burn lava brought by fluid pipes, before the fuel in its slot. A gauge shows what is left.$(br2)From 2 buckets in copper to 32 in netherite. Tanks add up, and the best materials also cook a little more per fuel.",
+      "type": "patchouli:text"
+    },
+    {
       "recipe2": "logimod:furnace/iron",
       "recipe": "logimod:furnace/copper",
       "type": "patchouli:crafting"
@@ -44,6 +48,11 @@
     {
       "recipe2": "logimod:duplication_module/netherite",
       "recipe": "logimod:duplication_module/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:lava_module/netherite",
+      "recipe": "logimod:lava_module/copper",
       "type": "patchouli:crafting"
     }
   ],

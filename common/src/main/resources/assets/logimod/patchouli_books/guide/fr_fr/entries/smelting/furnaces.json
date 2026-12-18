@@ -17,6 +17,10 @@
       "type": "patchouli:text"
     },
     {
+      "text": "Le module $(l)réservoir à lave$() permet au four de brûler la lave apportée par des tuyaux de fluides, avant le combustible de son slot. Une jauge montre ce qui reste.$(br2)De 2 seaux en cuivre à 32 en netherite. Les réservoirs s'additionnent, et les meilleurs matériaux cuisent un peu plus par combustible.",
+      "type": "patchouli:text"
+    },
+    {
       "recipe2": "logimod:furnace/iron",
       "recipe": "logimod:furnace/copper",
       "type": "patchouli:crafting"
@@ -44,6 +48,11 @@
     {
       "recipe2": "logimod:duplication_module/netherite",
       "recipe": "logimod:duplication_module/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:lava_module/netherite",
+      "recipe": "logimod:lava_module/copper",
       "type": "patchouli:crafting"
     }
   ],

@@ -5,15 +5,18 @@ import fr.perret.logimod.chest.client.ChestScreen;
 import fr.perret.logimod.furnace.client.FurnaceRenderer;
 import fr.perret.logimod.furnace.client.FurnaceScreen;
 import fr.perret.logimod.material.client.MaterialColors;
+import fr.perret.logimod.pipe.client.FluidPipeRenderer;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModItems;
 import fr.perret.logimod.registry.ModMenus;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.RenderType;
 
 public final class LogiModFabricClient implements ClientModInitializer {
     @Override
@@ -22,14 +25,20 @@ public final class LogiModFabricClient implements ClientModInitializer {
         MenuScreens.register(ModMenus.FURNACE, FurnaceScreen::new);
         BlockEntityRendererRegistry.register(ModBlockEntities.CHEST, ChestRenderer::new);
         BlockEntityRendererRegistry.register(ModBlockEntities.FURNACE, FurnaceRenderer::new);
-        ColorProviderRegistry.BLOCK.register(MaterialColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
+        BlockEntityRendererRegistry.register(ModBlockEntities.FLUID_PIPE, FluidPipeRenderer::new);
+        // On NeoForge, the model itself asks for it.
+        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.FLUID_PIPE, RenderType.cutout());
+        ColorProviderRegistry.BLOCK.register(
+                MaterialColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE, ModBlocks.FLUID_PIPE);
         ColorProviderRegistry.ITEM.register(
                 MaterialColors::item,
                 ModItems.ITEM_PIPE,
                 ModItems.ITEM_PIPE_BRIDGE,
+                ModItems.FLUID_PIPE,
                 ModItems.SPEED_MODULE,
                 ModItems.EFFICIENCY_MODULE,
-                ModItems.DUPLICATION_MODULE);
+                ModItems.DUPLICATION_MODULE,
+                ModItems.LAVA_MODULE);
         BuiltinItemRendererRegistry.INSTANCE.register(
                 ModItems.CHEST,
                 (stack, context, pose, buffers, light, overlay) ->

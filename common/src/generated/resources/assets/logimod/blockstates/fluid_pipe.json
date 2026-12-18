@@ -1,0 +1,179 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "logimod:block/fluid_pipe_core"
+      },
+      "when": {
+        "clogged": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/fluid_pipe_clogged"
+      },
+      "when": {
+        "clogged": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/fluid_pipe_arm",
+        "x": 90
+      },
+      "when": {
+        "down": "pipe|input|output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_input",
+        "x": 90
+      },
+      "when": {
+        "down": "input"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_output",
+        "x": 90
+      },
+      "when": {
+        "down": "output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/fluid_pipe_arm",
+        "x": 270
+      },
+      "when": {
+        "up": "pipe|input|output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_input",
+        "x": 270
+      },
+      "when": {
+        "up": "input"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_output",
+        "x": 270
+      },
+      "when": {
+        "up": "output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/fluid_pipe_arm"
+      },
+      "when": {
+        "north": "pipe|input|output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_input"
+      },
+      "when": {
+        "north": "input"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_output"
+      },
+      "when": {
+        "north": "output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/fluid_pipe_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "pipe|input|output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_input",
+        "y": 180
+      },
+      "when": {
+        "south": "input"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_output",
+        "y": 180
+      },
+      "when": {
+        "south": "output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/fluid_pipe_arm",
+        "y": 270
+      },
+      "when": {
+        "west": "pipe|input|output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_input",
+        "y": 270
+      },
+      "when": {
+        "west": "input"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_output",
+        "y": 270
+      },
+      "when": {
+        "west": "output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/fluid_pipe_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "pipe|input|output"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_input",
+        "y": 90
+      },
+      "when": {
+        "east": "input"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_output",
+        "y": 90
+      },
+      "when": {
+        "east": "output"
+      }
+    }
+  ]
+}

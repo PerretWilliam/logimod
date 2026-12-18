@@ -1,5 +1,5 @@
 {
   "name": "Logistique",
   "icon": "logimod:wrench",
-  "description": "Des tuyaux qui déplacent les items d'un inventaire à l'autre."
+  "description": "Des tuyaux qui déplacent les items et les fluides."
 }

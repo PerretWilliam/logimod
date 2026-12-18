@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:buckets/lava"
+    },
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "N": {
+      "tag": "c:ingots/netherite"
+    }
+  },
+  "pattern": [
+    " N ",
+    "DCD",
+    " D "
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:netherite"
+    },
+    "count": 1,
+    "id": "logimod:lava_module"
+  }
+}

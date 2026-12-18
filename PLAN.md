@@ -31,6 +31,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
     "duplication": { "duplication": 0.2, "fuel_multiplier": 0.85 }
   },
   "pipe":    { "interval_ticks": 10, "ticks_per_block": 0.2, "items_per_op": 8 },
+  "fluid_pipe": { "interval_ticks": 20, "ticks_per_block": 0.2, "mb_per_op": 1000 },
   "craft_table": { "recipes": 3, "cooldown_ticks": 20 }
 }
 ```
@@ -84,7 +85,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Modules : un item par type, son tier est son **matériau** (composant `logimod:material`, comme les blocs). Effets dans la section `furnace_modules` du matériau : `speed` et `fuel_multiplier` se multiplient, `duplication` s'additionne (plafond 100 %). Modules en cuivre, fer, or, diamant, netherite.
   - Vitesse / rendement : déplacent le ratio vitesse / consommation.
   - Duplication : chance de doubler le résultat des items des tags `c:ores` et `c:raw_materials` (garantie en netherite), contre plus de combustible. Les débris antiques sont dans `c:ores`, donc doublés aussi.
-  - Réservoir à lave (phase 4) : le four consomme de la lave en fluide.
+  - Réservoir à lave : le four consomme de la lave en fluide (voir 3.5).
 - Écran : les slots de modules sont dans une languette à gauche, ouverte sur la fenêtre et haute comme ses slots, découpée dans la texture vanilla (aucune texture copiée, packs de ressources respectés). Même principe pour les coffres.
 - Les slots de modules des coffres et des fours sont séparés : tag `logimod:chest_modules` pour les coffres, modules de four uniquement dans les fours.
 - Faces comme le vanilla : dessus = items à cuire, côtés = combustible, dessous = résultat. Les modules ne sont pas accessibles aux tuyaux.
@@ -106,10 +107,17 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Chunk déchargé : le réseau ne transfère pas vers une destination non chargée (pas de forceload).
 
 ### 3.5 Tuyaux de fluides
-- Unité interne : mB (1000 = 1 seau). Conversion en droplets dans l'adaptateur Fabric (× 81).
-- **Un réseau = un seul fluide.** Si un fluide incompatible (eau + lave) entre : le réseau passe à l'état obstrué (bloc d'obsidienne dans le tuyau), à casser pour nettoyer.
-- Sortie vers l'air : pose un bloc source pour 1000 mB consommés (pas de fluide infini). Sortie bloquée : le fluide reste dans le tuyau.
-- Chaudrons : remplissage / vidange (eau, lave). Alimente le module réservoir à lave des fours.
+- Un bloc `fluid_pipe`, sur la même base que les tuyaux d'items (`PipeBlock`, `PipeBlockEntity`, `PipeGraph`) : mêmes connexions, même clé, même calcul de distance. Pas de pont. Tuyaux d'items et de fluides ne se connectent pas entre eux.
+- Unité interne : mB (1000 = 1 seau). Conversion en droplets dans l'adaptateur Fabric (× 81) ; une quantité qui n'est pas un nombre entier de mB n'est pas transférée.
+- Section `fluid_pipe` du matériau : `interval_ticks`, `ticks_per_block`, `mb_per_op` (au moins 1000 : chaudrons et blocs sources ne traitent que des seaux entiers). Matériaux : cuivre, fer, or, diamant, netherite.
+- Le fluide en attente est gardé dans le tuyau d'**entrée** (au plus un envoi et un seau) ; il part vers la sortie la plus proche qui l'accepte. Sortie bloquée : il y reste. Casser ce tuyau le perd.
+- **Un réseau = un seul fluide**, celui qu'apportent ses entrées. Eau et lave : de l'obsidienne bouche le tuyau d'entrée où arrive le second fluide, et tout le réseau s'arrête jusqu'à ce qu'on casse ce tuyau (il se récupère, l'obsidienne et le fluide sont perdus). Tout autre second fluide attend dehors.
+- Aspect : tube de verre, armature de la couleur du matériau, fluide du réseau visible dedans (texture et teinte du fluide, y compris d'autres mods, interface client `FluidLook`). Le tuyau reste un modèle statique ; seul le fluide est dessiné par un BER, donc un tuyau vide ne coûte rien. Le réseau paraît encore plein 40 ticks après le dernier envoi.
+- Clé sur une face sans réservoir : l'ouvre vers le monde. Elle pose un bloc source pour 1000 mB consommés, sauf si la place est prise par un bloc plein ou une source (et pour l'eau dans le Nether).
+- Un tuyau ne prend que dans un réservoir ou un chaudron, jamais un bloc source du monde.
+- Chaudrons : remplissage / vidange par seau entier (eau, lave), via l'API du loader (interface `FluidTransfer`).
+- Module réservoir à lave du four : type `lava` de `furnace_modules`, `lava_capacity` en mB (s'additionne entre modules) et un léger bonus de `fuel_multiplier`. Le four brûle sa lave avant le combustible de son slot, 50 mB à la fois ; un seau vaut 20 000 ticks comme en vanilla. Réservoir rempli par toutes les faces, jamais vidé par un tuyau ; jauge dans l'écran du four.
+- Recettes : six ingrédients, deux verres et un seau vide pour 8 tuyaux ; module : quatre ingrédients autour d'un seau de lave.
 
 ### 3.6 Centrale
 - Accès aux inventaires du réseau de tuyaux auquel elle est connectée.

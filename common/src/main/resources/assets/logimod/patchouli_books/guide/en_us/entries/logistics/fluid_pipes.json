@@ -1,0 +1,41 @@
+{
+  "pages": [
+    {
+      "text": "Fluid pipes connect to each other, to $(l)cauldrons$() and to the tanks of other mods. As with item pipes, a click with a $(l)wrench$() turns the arm on the source into an $(l)input$(), and the fluid goes to the nearest tank with room.$(br2)They never pump water or lava from the world.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Copper, iron and gold move 1 bucket at a time, more and more often; $(l)diamond$() moves 2 and $(l)netherite$() 4.$(br2)Cauldrons only deal in whole buckets. When nothing has room, the fluid waits in the input pipe: breaking it loses the fluid.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Use the wrench on a side with no tank to $(l)open$() it: the pipe pours a block of fluid into the world for each bucket.$(br2)Click again to close it.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "A network carries $(l)one fluid$(). If water and lava meet, $(l)obsidian$() clogs the input where the second one arrives, and the whole network stops.$(br2)Break that pipe and place it again to clean it, after removing one of the two sources.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Lava farm$(): a pointed dripstone under a block with lava above slowly fills the cauldron below. Connect that cauldron to a furnace holding a $(l)lava tank module$(): it cooks without any other fuel.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:fluid_pipe/iron",
+      "recipe": "logimod:fluid_pipe/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:fluid_pipe/diamond",
+      "recipe": "logimod:fluid_pipe/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe": "logimod:fluid_pipe/netherite",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Fluid Pipes",
+  "icon": "logimod:fluid_pipe",
+  "category": "logimod:logistics"
+}

@@ -7,6 +7,7 @@ import fr.perret.logimod.chest.client.ChestScreen;
 import fr.perret.logimod.furnace.client.FurnaceRenderer;
 import fr.perret.logimod.furnace.client.FurnaceScreen;
 import fr.perret.logimod.material.client.MaterialColors;
+import fr.perret.logimod.pipe.client.FluidPipeRenderer;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModItems;
@@ -39,11 +40,12 @@ public final class LogiModNeoForgeClient {
     static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.CHEST, ChestRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.FURNACE, FurnaceRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.FLUID_PIPE, FluidPipeRenderer::new);
     }
 
     @SubscribeEvent
     static void onBlockColors(RegisterColorHandlersEvent.Block event) {
-        event.register(MaterialColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
+        event.register(MaterialColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE, ModBlocks.FLUID_PIPE);
     }
 
     @SubscribeEvent
@@ -52,9 +54,11 @@ public final class LogiModNeoForgeClient {
                 MaterialColors::item,
                 ModItems.ITEM_PIPE,
                 ModItems.ITEM_PIPE_BRIDGE,
+                ModItems.FLUID_PIPE,
                 ModItems.SPEED_MODULE,
                 ModItems.EFFICIENCY_MODULE,
-                ModItems.DUPLICATION_MODULE);
+                ModItems.DUPLICATION_MODULE,
+                ModItems.LAVA_MODULE);
     }
 
     @SubscribeEvent

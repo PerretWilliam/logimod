@@ -47,6 +47,9 @@ public class FurnaceModuleItem extends Item {
         if (stats.duplication() > 0.0F) {
             lines.add(line("duplication", Math.round(stats.duplication() * 100) + "%"));
         }
+        if (stats.lavaCapacity() > 0) {
+            lines.add(line("lava_capacity", String.valueOf(stats.lavaCapacity())));
+        }
         return lines;
     }
 
