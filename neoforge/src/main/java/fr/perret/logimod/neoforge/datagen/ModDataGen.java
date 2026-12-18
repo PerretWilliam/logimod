@@ -230,19 +230,20 @@ public final class ModDataGen {
             var furnaceParticle = mcLoc("block/furnace_side");
             simpleBlock(ModBlocks.FURNACE, models().getBuilder("furnace").texture("particle", furnaceParticle));
             itemModels().withExistingParent("furnace", mcLoc("item/chest")).texture("particle", furnaceParticle);
-            // A plate in the color of the material under the symbol of the module.
-            for (String module : List.of(
-                    "speed_module",
-                    "efficiency_module",
-                    "duplication_module",
-                    "sorting_module",
-                    "filter_module",
-                    "compacting_module")) {
-                itemModels()
-                        .withExistingParent(module, mcLoc("item/generated"))
-                        .texture("layer0", modLoc("item/module"))
-                        .texture("layer1", modLoc("item/" + module));
+            // Furnace modules: a frame in the color of the material. Chest modules have no tier: a wooden frame.
+            for (String module : List.of("speed_module", "efficiency_module", "duplication_module")) {
+                module(module, "module");
             }
+            for (String module : List.of("sorting_module", "filter_module", "compacting_module")) {
+                module(module, "chest_module");
+            }
+        }
+
+        private void module(String name, String frame) {
+            itemModels()
+                    .withExistingParent(name, mcLoc("item/generated"))
+                    .texture("layer0", modLoc("item/" + frame))
+                    .texture("layer1", modLoc("item/" + name));
         }
 
         /** A core, one arm per connected face and a colored collar against inventories. */
