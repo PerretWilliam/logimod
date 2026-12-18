@@ -5,6 +5,7 @@ import fr.perret.logimod.material.MaterialBlockItem;
 import fr.perret.logimod.material.MaterialHolder;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModComponents;
+import fr.perret.logimod.registry.ModItems;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,6 +28,7 @@ import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -47,6 +49,8 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
     private static final String SIZE_TAG = "size";
     private static final String MODULES_TAG = "modules";
     private static final int OPEN_COUNT_EVENT = 1;
+    /** Groups the items that arrive together, so that the contents are only searched once. */
+    private static final int COMPACT_DELAY = 10;
 
     private @Nullable ResourceKey<Material> material;
     private NonNullList<ItemStack> items = NonNullList.create();
@@ -56,6 +60,7 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
     private final ContainerOpenersCounter openers = new ContainerOpenersCounter() {
         @Override
         protected void onOpen(Level level, BlockPos pos, BlockState state) {
+            sort();
             playSound(level, pos, SoundEvents.CHEST_OPEN);
         }
 
@@ -117,8 +122,37 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
     private void resize(int slots, int moduleSlots) {
         items = NonNullList.withSize(slots, ItemStack.EMPTY);
         modules = new SimpleContainer(moduleSlots);
-        modules.addListener(container -> setChanged());
+        modules.addListener(container -> {
+            sort();
+            setChanged();
+        });
         slotsForFaces = IntStream.range(0, slots).toArray();
+    }
+
+    private boolean hasModule(Item module) {
+        return modules.hasAnyMatching(stack -> stack.is(module));
+    }
+
+    /** Only when the chest is opened or its modules change: items never move under the cursor of a player. */
+    private void sort() {
+        if (level != null && !level.isClientSide && hasModule(ModItems.SORTING_MODULE)) {
+            ChestModules.sort(items);
+            setChanged();
+        }
+    }
+
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if (level != null && !level.isClientSide && hasModule(ModItems.COMPACTING_MODULE)) {
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), COMPACT_DELAY);
+        }
+    }
+
+    void compact() {
+        if (hasModule(ModItems.COMPACTING_MODULE) && ChestModules.compact(level, items)) {
+            setChanged();
+        }
     }
 
     private static void playSound(Level level, BlockPos pos, SoundEvent sound) {
@@ -195,9 +229,18 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
         return slotsForFaces;
     }
 
+    /** Pipes and hoppers go through here, unlike players: see {@link FilterModuleItem}. */
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-        return true;
+        boolean filtered = false;
+        for (ItemStack module : modules.getItems()) {
+            var filter = FilterModuleItem.filter(module);
+            if (filter.stream().anyMatch(stack.getItemHolder()::is)) {
+                return true;
+            }
+            filtered |= !filter.isEmpty();
+        }
+        return !filtered;
     }
 
     @Override

@@ -43,6 +43,9 @@ public final class ModCreativeTabs {
                                         * (Math.max(effect.speed(), effect.fuelMultiplier()) + effect.duplication())));
                     }
                 });
+                output.accept(ModItems.SORTING_MODULE);
+                output.accept(ModItems.FILTER_MODULE);
+                output.accept(ModItems.COMPACTING_MODULE);
                 output.accept(ModItems.WRENCH);
             })
             .build();

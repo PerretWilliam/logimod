@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -30,15 +29,10 @@ public class FurnaceModuleItem extends Item {
 
     /** Effect of the stack on a furnace; empty if it is not a module or if its material does not define this one. */
     public static Optional<FurnaceStats> effect(ItemStack stack, HolderLookup.@Nullable Provider registries) {
-        var material = stack.get(ModComponents.MATERIAL);
-        if (!(stack.getItem() instanceof FurnaceModuleItem module) || material == null || registries == null) {
-            return Optional.empty();
-        }
-        return registries
-                .lookup(Material.REGISTRY)
-                .flatMap(materials -> materials.get(material))
-                .map(Holder::value)
-                .map(value -> value.furnaceModules().get(module.type));
+        return stack.getItem() instanceof FurnaceModuleItem module
+                ? Material.of(stack, registries)
+                        .map(material -> material.furnaceModules().get(module.type))
+                : Optional.empty();
     }
 
     /** One line per value that differs from a vanilla furnace. */

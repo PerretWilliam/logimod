@@ -58,7 +58,12 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Tiers par matériau. **Pas de double coffre** (un tier de plus le remplace).
 - Au-delà de 54 slots : pagination (le menu remappe les slots visibles de la page courante côté serveur).
 - Renommage à l'enclume. Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
-- Slots de modules présents dès la phase 1 (tri, filtre, compaction arrivent plus tard).
+- Slots de modules présents dès la phase 1, modules ajoutés en phase 3. Un item par module, **sans tier** : le matériau du coffre fixe déjà le nombre d'emplacements.
+  - Tri : fusionne et range les piles par identifiant d'item, à l'ouverture du coffre et quand ses modules changent (jamais pendant qu'un joueur y déplace des items).
+  - Filtre : liste de 18 items au plus, seuls acceptés depuis les tuyaux et entonnoirs ; le joueur dépose ce qu'il veut. Réglé comme un sac (clic droit sur le module avec un item), donc sans écran. Filtre vide = sans effet ; plusieurs filtres s'additionnent.
+  - Compaction : recettes 3×3, sinon 2×2, dont le résultat unique redonne exactement les mêmes items. Lancée 10 ticks après un changement du contenu. Les items renommés ou modifiés sont ignorés.
+  - Recettes : quatre lingots de fer autour d'un comparateur (tri), d'un entonnoir (filtre) ou d'un piston (compaction).
+- L'infobulle des coffres et des fours donne les valeurs de leur matériau.
 - Inventaire exposé en `WorldlyContainer` : compatible hoppers et mods tiers sans code spécifique.
 - Section `chest` du matériau : `slots` (multiple de 9) et `module_slots` (0 à 4). La taille est fixée à la pose et sauvegardée avec le coffre : un data pack qui réduit un matériau ne supprime jamais d'items.
 - Casser un coffre lâche son contenu au sol (comme le vanilla) ; l'item garde le matériau et le nom, pas l'inventaire.
@@ -146,7 +151,7 @@ Une phase = un livrable jouable, GameTests verts, testé en jeu, page Patchouli 
 | 0 | Template MultiLoader, registre dynamique `material`, un bloc de test teinté, datagen, harnais GameTest, CI | Le mod démarre sur les deux loaders, un matériau en data pack change la couleur du bloc |
 | 1 | Coffres : tiers, pagination, renommage + affichage, slots de modules vides, textures personnalisées | Les coffres remplacent le vanilla |
 | 2 | Tuyaux d'items : graphe, débit, formes, outil de configuration | Réseau coffre → coffre fiable (phase la plus testée) |
-| 3 | Fours : tiers, modules vitesse / rendement / duplication | Fours modulaires jouables |
+| 3 | Fours : tiers, modules vitesse / rendement / duplication ; modules de coffre : tri, filtre, compaction | Fours et coffres modulaires jouables |
 | 4 | Fluides : tuyaux, obstruction, déversement, chaudrons, module lave | Ferme à lave → four |
 | 5 | Coffres liés | Paire liée, rupture, inter-dimensions |
 | 6 | Centrale : recherche, filtres, sélecteur, module fours | Terminal |

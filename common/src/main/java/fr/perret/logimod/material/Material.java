@@ -7,14 +7,20 @@ import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.furnace.FurnaceModuleType;
 import fr.perret.logimod.furnace.FurnaceStats;
 import fr.perret.logimod.pipe.PipeSpeed;
+import fr.perret.logimod.registry.ModComponents;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A material, loaded from {@code data/<namespace>/logimod/material/<id>.json} and synced to clients.
@@ -113,6 +119,22 @@ public record Material(
 
     public static Optional<Material> resolve(RegistryAccess registries, ResourceKey<Material> key) {
         return registries.registry(REGISTRY).flatMap(registry -> registry.getOptional(key));
+    }
+
+    /** Material of an item stack, if it has one that exists in these registries. */
+    public static Optional<Material> of(ItemStack stack, HolderLookup.@Nullable Provider registries) {
+        var key = stack.get(ModComponents.MATERIAL);
+        return key == null || registries == null
+                ? Optional.empty()
+                : registries
+                        .lookup(REGISTRY)
+                        .flatMap(materials -> materials.get(key))
+                        .map(Holder::value);
+    }
+
+    /** Line of the tooltip of a block made of this material. */
+    public static Component tooltip(String key, int value) {
+        return Component.translatable("tooltip.logimod." + key, value).withStyle(ChatFormatting.GRAY);
     }
 
     public static Component displayName(ResourceKey<Material> key) {

@@ -5,7 +5,15 @@
       "type": "patchouli:text"
     },
     {
-      "text": "Rename a chest in an $(l)anvil$(): its name is written on the front, visible from up to 8 blocks.$(br2)Breaking a chest drops its contents; the chest keeps its material and name.$(br2)Hoppers and pipes from other mods use it like any chest. Module slots, on the left, will hold the sorting, filter and compacting modules.",
+      "text": "Rename a chest in an $(l)anvil$(): its name is written on the front, visible from up to 8 blocks.$(br2)Breaking a chest drops its contents; the chest keeps its material and name.$(br2)Hoppers and pipes from other mods use it like any chest.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Modules$() go on the left: 1 slot in copper and iron, 2 in gold, 3 in diamond and obsidian, 4 in netherite.$(br2)$(l)Sorting$(): merges and sorts the stacks when the chest is opened.$(br2)$(l)Compacting$(): turns ingots, nuggets and others into blocks, only if the block can be crafted back into the same items.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "The $(l)filter$() module lists the only items that pipes and hoppers may put into the chest. You can still put anything by hand.$(br2)$(l)Right-click$() the module with an item to add or remove it, up to 18. $(l)Sneak and right-click$() with the module in hand to clear it.$(br2)An empty filter lets everything in.",
       "type": "patchouli:text"
     },
     {
@@ -25,6 +33,15 @@
     },
     {
       "recipe": "logimod:chest/netherite",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:filter_module",
+      "recipe": "logimod:sorting_module",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe": "logimod:compacting_module",
       "type": "patchouli:crafting"
     }
   ],

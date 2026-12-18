@@ -29,6 +29,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -105,6 +106,23 @@ public final class ModDataGen {
                                 Map.entry("tooltip.logimod.furnace.speed", "Speed: %s"),
                                 Map.entry("tooltip.logimod.furnace.fuel", "Items per fuel: %s"),
                                 Map.entry("tooltip.logimod.furnace.duplication", "Chance to double ores: %s"),
+                                Map.entry("item.logimod.sorting_module", "Sorting Module"),
+                                Map.entry(
+                                        "item.logimod.sorting_module.description", "Sorts the chest when it is opened"),
+                                Map.entry("item.logimod.filter_module", "Filter Module"),
+                                Map.entry(
+                                        "item.logimod.filter_module.description",
+                                        "Pipes and hoppers only put these items into the chest"),
+                                Map.entry("item.logimod.compacting_module", "Compacting Module"),
+                                Map.entry(
+                                        "item.logimod.compacting_module.description",
+                                        "Crafts items into blocks that can be crafted back"),
+                                Map.entry(
+                                        "tooltip.logimod.filter.edit",
+                                        "Right-click with an item: add or remove. Sneak + right-click: clear"),
+                                Map.entry("tooltip.logimod.slots", "Slots: %s"),
+                                Map.entry("tooltip.logimod.module_slots", "Module slots: %s"),
+                                Map.entry("tooltip.logimod.blast_resistance", "Blast resistance: %s"),
                                 Map.entry("item.logimod.wrench", "Wrench"),
                                 Map.entry("message.logimod.pipe.none", "Disabled"),
                                 Map.entry("message.logimod.pipe.pipe", "Connected"),
@@ -145,6 +163,22 @@ public final class ModDataGen {
                                 Map.entry("tooltip.logimod.furnace.speed", "Vitesse : %s"),
                                 Map.entry("tooltip.logimod.furnace.fuel", "Items par combustible : %s"),
                                 Map.entry("tooltip.logimod.furnace.duplication", "Chance de doubler les minerais : %s"),
+                                Map.entry("item.logimod.sorting_module", "Module de tri"),
+                                Map.entry("item.logimod.sorting_module.description", "Trie le coffre à son ouverture"),
+                                Map.entry("item.logimod.filter_module", "Module de filtre"),
+                                Map.entry(
+                                        "item.logimod.filter_module.description",
+                                        "Tuyaux et entonnoirs ne déposent que ces items dans le coffre"),
+                                Map.entry("item.logimod.compacting_module", "Module de compaction"),
+                                Map.entry(
+                                        "item.logimod.compacting_module.description",
+                                        "Transforme les items en blocs, si l'opération est réversible"),
+                                Map.entry(
+                                        "tooltip.logimod.filter.edit",
+                                        "Clic droit avec un item : ajouter ou retirer. Accroupi + clic droit : vider"),
+                                Map.entry("tooltip.logimod.slots", "Emplacements : %s"),
+                                Map.entry("tooltip.logimod.module_slots", "Emplacements de modules : %s"),
+                                Map.entry("tooltip.logimod.blast_resistance", "Résistance aux explosions : %s"),
                                 Map.entry("item.logimod.wrench", "Clé de réglage"),
                                 Map.entry("message.logimod.pipe.none", "Désactivé"),
                                 Map.entry("message.logimod.pipe.pipe", "Connecté"),
@@ -197,7 +231,13 @@ public final class ModDataGen {
             simpleBlock(ModBlocks.FURNACE, models().getBuilder("furnace").texture("particle", furnaceParticle));
             itemModels().withExistingParent("furnace", mcLoc("item/chest")).texture("particle", furnaceParticle);
             // A plate in the color of the material under the symbol of the module.
-            for (String module : List.of("speed_module", "efficiency_module", "duplication_module")) {
+            for (String module : List.of(
+                    "speed_module",
+                    "efficiency_module",
+                    "duplication_module",
+                    "sorting_module",
+                    "filter_module",
+                    "compacting_module")) {
                 itemModels()
                         .withExistingParent(module, mcLoc("item/generated"))
                         .texture("layer0", modLoc("item/module"))
@@ -338,6 +378,18 @@ public final class ModDataGen {
                     .save(output, LogiMod.id(name + "/netherite"));
         }
 
+        /** Chest modules have no tier: four iron ingots around the item that gives the module its effect. */
+        private static void chestModule(RecipeOutput output, Item module, Item center) {
+            ShapedRecipeBuilder.shaped(RecipeCategory.MISC, module)
+                    .pattern(" # ")
+                    .pattern("#C#")
+                    .pattern(" # ")
+                    .define('#', Tags.Items.INGOTS_IRON)
+                    .define('C', center)
+                    .unlockedBy("has_chest", has(ModItems.CHEST))
+                    .save(output);
+        }
+
         @Override
         protected void buildRecipes(RecipeOutput output) {
             CHEST_INGREDIENTS.forEach((material, ingredient) -> ShapedRecipeBuilder.shaped(
@@ -380,6 +432,9 @@ public final class ModDataGen {
             module(output, ModItems.SPEED_MODULE, "speed_module", Tags.Items.STORAGE_BLOCKS_REDSTONE);
             module(output, ModItems.EFFICIENCY_MODULE, "efficiency_module", Tags.Items.RODS_BLAZE);
             module(output, ModItems.DUPLICATION_MODULE, "duplication_module", Tags.Items.STORAGE_BLOCKS_EMERALD);
+            chestModule(output, ModItems.SORTING_MODULE, Items.COMPARATOR);
+            chestModule(output, ModItems.FILTER_MODULE, Items.HOPPER);
+            chestModule(output, ModItems.COMPACTING_MODULE, Items.PISTON);
 
             PIPE_INGREDIENTS.forEach((material, ingredient) -> {
                 ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE, 8, material))
@@ -453,8 +508,7 @@ public final class ModDataGen {
 
         @Override
         protected void addTags(HolderLookup.Provider registries) {
-            // Empty until the first module item exists; the module slots already check it.
-            tag(ModTags.CHEST_MODULES);
+            tag(ModTags.CHEST_MODULES).add(ModItems.SORTING_MODULE, ModItems.FILTER_MODULE, ModItems.COMPACTING_MODULE);
             tag(ModTags.WRENCHES).add(ModItems.WRENCH);
         }
     }

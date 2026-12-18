@@ -1,3 +1,7 @@
 {
-  "values": []
+  "values": [
+    "logimod:sorting_module",
+    "logimod:filter_module",
+    "logimod:compacting_module"
+  ]
 }
