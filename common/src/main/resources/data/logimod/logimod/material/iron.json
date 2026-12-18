@@ -5,5 +5,10 @@
     "module_slots": 1
   },
   "color": "#D8D8D8",
-  "texture": "minecraft:block/iron_block"
+  "texture": "minecraft:block/iron_block",
+  "pipe": {
+    "items_per_op": 8,
+    "interval_ticks": 10,
+    "ticks_per_block": 0.2
+  }
 }

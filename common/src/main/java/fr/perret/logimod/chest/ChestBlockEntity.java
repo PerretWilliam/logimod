@@ -1,9 +1,10 @@
 package fr.perret.logimod.chest;
 
 import fr.perret.logimod.material.Material;
+import fr.perret.logimod.material.MaterialBlockItem;
+import fr.perret.logimod.material.MaterialHolder;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModComponents;
-import java.util.Optional;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,7 +41,8 @@ import org.jetbrains.annotations.Nullable;
  * Inventory of a chest. Its size comes from the material when the chest is placed and is saved with it, so a data pack
  * that shrinks a material never deletes the items of chests already placed.
  */
-public class ChestBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, LidBlockEntity {
+public class ChestBlockEntity extends BaseContainerBlockEntity
+        implements WorldlyContainer, LidBlockEntity, MaterialHolder {
     private static final String MATERIAL_TAG = "material";
     private static final String SIZE_TAG = "size";
     private static final String MODULES_TAG = "modules";
@@ -77,19 +79,9 @@ public class ChestBlockEntity extends BaseContainerBlockEntity implements Worldl
         super(ModBlockEntities.CHEST, pos, state);
     }
 
-    public Optional<Material> material() {
-        if (material == null || level == null) {
-            return Optional.empty();
-        }
-        return Material.resolve(level.registryAccess(), material);
-    }
-
+    @Override
     public @Nullable ResourceKey<Material> materialKey() {
         return material;
-    }
-
-    public int color() {
-        return material().map(Material::color).orElse(Material.DEFAULT_COLOR);
     }
 
     public SimpleContainer modules() {
@@ -174,7 +166,8 @@ public class ChestBlockEntity extends BaseContainerBlockEntity implements Worldl
 
     @Override
     protected Component getDefaultName() {
-        return material == null ? getBlockState().getBlock().getName() : ChestItem.name(material);
+        Block block = getBlockState().getBlock();
+        return material == null ? block.getName() : MaterialBlockItem.name(block, material);
     }
 
     @Override

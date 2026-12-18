@@ -1,0 +1,62 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_bridge_core"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_bridge_arm",
+        "x": 90
+      },
+      "when": {
+        "down": "pipe"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_bridge_arm",
+        "x": 270
+      },
+      "when": {
+        "up": "pipe"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_bridge_arm"
+      },
+      "when": {
+        "north": "pipe"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_bridge_arm",
+        "y": 180
+      },
+      "when": {
+        "south": "pipe"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_bridge_arm",
+        "y": 270
+      },
+      "when": {
+        "west": "pipe"
+      }
+    },
+    {
+      "apply": {
+        "model": "logimod:block/item_pipe_bridge_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "pipe"
+      }
+    }
+  ]
+}

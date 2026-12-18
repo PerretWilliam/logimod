@@ -6,6 +6,7 @@ import fr.perret.logimod.material.Material;
 import fr.perret.logimod.material.MaterialGameTests;
 import fr.perret.logimod.neoforge.datagen.ModDataGen;
 import fr.perret.logimod.neoforge.gametest.CommonGameTests;
+import fr.perret.logimod.pipe.ItemPipeGameTests;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModComponents;
@@ -15,8 +16,11 @@ import fr.perret.logimod.registry.ModMenus;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -27,9 +31,15 @@ public final class LogiModNeoForge {
                 DataPackRegistryEvent.NewRegistry.class,
                 event -> event.dataPackRegistry(Material.REGISTRY, Material.CODEC, Material.CODEC));
         modBus.addListener(RegisterEvent.class, LogiModNeoForge::register);
+        // Vanilla hoppers read the container itself; pipes, ours and those of other mods, look for this capability.
+        modBus.addListener(
+                RegisterCapabilitiesEvent.class,
+                event -> event.registerBlockEntity(
+                        Capabilities.ItemHandler.BLOCK, ModBlockEntities.CHEST, SidedInvWrapper::new));
         modBus.addListener(RegisterGameTestsEvent.class, event -> {
             CommonGameTests.register(MaterialGameTests.class);
             CommonGameTests.register(ChestGameTests.class);
+            CommonGameTests.register(ItemPipeGameTests.class);
         });
         modBus.addListener(GatherDataEvent.class, ModDataGen::gather);
     }

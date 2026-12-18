@@ -12,7 +12,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 
 ## 2. Décision structurante : un bloc par type, le matériau est une donnée
 
-- Blocs enregistrés : `chest`, `linked_chest`, `furnace`, `item_pipe`, `fluid_pipe`, `crafting_table`, `central`, plus les modules et outils.
+- Blocs enregistrés : `chest`, `linked_chest`, `furnace`, `item_pipe`, `item_pipe_bridge`, `fluid_pipe`, `crafting_table`, `central`, plus les modules et outils.
 - Le matériau est stocké dans le BlockEntity (bloc posé) et dans un composant d'item `logimod:material` (item).
 - Les matériaux forment un **registre dynamique synchronisé** (chargé depuis les data packs, envoyé au client) :
   `data/<namespace>/logimod/material/<id>.json`
@@ -44,7 +44,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   3. sinon texture de base en niveaux de gris teintée par `color`.
 - **Four** : même principe que le coffre, rendu par BER (le nombre de fours reste faible, coût négligeable). Texture `assets/<namespace>/textures/entity/furnace/<material>.png` (+ `<material>_lit.png` allumé) si présente, sinon base teintée (`base.png` / `base_lit.png`). Format : planche 48×16, faces [avant | côté | dessus].
 - **Coffre** : format d'entité du coffre vanilla (64×64), base `entity/chest/base.png`.
-- **Tuyaux** : un modèle JSON simple, texture en niveaux de gris + overlay teinté par `color` (`BlockColor` / `ItemColor`). Pas de texture par matériau (il y en a des centaines dans un monde, on garde le rendu statique).
+- **Tuyaux** : modèle JSON multipart (cœur + un bras par face connectée), texture en niveaux de gris teintée par `color` (`BlockColor` / `ItemColor`), collier non teinté contre un inventaire (entrée : orange et large ; sortie : bleu et étroit). Pas de texture par matériau (il y en a des centaines dans un monde, on garde le rendu statique).
 - Résultat : 1 texture de référence par type de bloc + les textures de coffre et de four qu'on a envie de dessiner.
 
 ## 3. Contenu
@@ -78,12 +78,15 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 ### 3.4 Tuyaux d'items
 - **Transfert direct à intervalle**, pas d'items simulés en transit.
   - Graphe du réseau mis en cache, recalculé seulement quand un tuyau est posé / cassé / reconfiguré.
-  - Toutes les `interval` ticks, une entrée envoie `items_per_op` items vers une sortie.
-  - `interval = interval_ticks + distance × ticks_per_block × malus_formes`, avec `ticks_per_block > 0` à tous les tiers : jamais instantané sur longue distance.
-  - Le tier d'un trajet = le tier le plus bas du chemin.
-- Formes : droit, coudé, pont (traverse un autre tuyau sans s'y connecter). Le pont compte comme 2 blocs de distance.
-- Connexions automatiques ; outil de configuration par face : entrée / sortie / désactivée.
-- Inventaires d'autres mods atteints via l'API du loader (capability NeoForge, Transfer API Fabric) derrière une interface `ItemTarget` de `common`.
+  - Toutes les `interval` ticks, une entrée envoie `items_per_op` items vers la sortie **la plus proche** qui les accepte (puis la suivante quand elle est pleine). Rien à envoyer ou tout est plein : nouvel essai après 20 ticks.
+  - `interval = interval_ticks + distance × ticks_per_block`, avec `ticks_per_block > 0` à tous les tiers : jamais instantané sur longue distance. La distance compte chaque tuyau du trajet, extrémités comprises.
+  - Un trajet est aussi lent que son tuyau le plus lent, valeur par valeur (intervalle le plus long, `items_per_op` le plus petit) : pas de classement explicite des matériaux.
+  - Le graphe ne contient que les tuyaux chargés ; un changement n'invalide que les réseaux qu'il touche. Seuls les tuyaux ayant une entrée tickent.
+- Formes : un seul bloc tuyau, droit ou coudé selon ses voisins. Le **pont** (`item_pipe_bridge`) est un bloc à part, placé au croisement : un item entré par une face ressort par la face opposée, les axes ne se mélangent pas. Il compte comme 2 blocs de distance et ne se connecte qu'à des tuyaux.
+- Connexions automatiques, entre tous les matériaux. Face contre un inventaire : **sortie** par défaut (dépose dans l'inventaire). La clé (`logimod:wrench`, ou tout item du tag `c:tools/wrench`) fait défiler sortie / entrée / désactivée ; entre deux tuyaux, elle coupe ou rétablit la connexion.
+- Un inventaire n'est jamais sa propre destination (tuyau longeant un coffre, double coffre vanilla).
+- Matériaux ayant des tuyaux : cuivre, fer, or, diamant, netherite. Recettes : six ingrédients et trois verres pour 8 tuyaux, quatre ingrédients et un verre pour 4 ponts ; netherite : un lingot, le reste en diamants.
+- Inventaires d'autres mods atteints via l'API du loader (capability NeoForge, Transfer API Fabric) derrière l'interface `ItemTransfer` de `common`. Nos coffres exposent la capability sur NeoForge (Fabric le fait pour tout `Container`).
 - Chunk déchargé : le réseau ne transfère pas vers une destination non chargée (pas de forceload).
 
 ### 3.5 Tuyaux de fluides

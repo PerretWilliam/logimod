@@ -10,7 +10,7 @@ Mod Minecraft 1.21.1 de stockage, tuyaux et automatisation. NeoForge + Fabric vi
 - `common/` : toute la logique (blocs, BlockEntities, menus, écrans, rendu, réseau de tuyaux, recettes). Aucun import `net.neoforged.*` ni `net.fabricmc.*`.
 - `neoforge/`, `fabric/` : points d'entrée, enregistrement du registre dynamique `material`, exposition des inventaires et fluides (capabilities / Transfer API), menus avec données supplémentaires. Rien d'autre.
 - Enregistrement : chaque classe `registry/ModXxx` expose `register(BiConsumer<ResourceLocation, T>)`, appelée par NeoForge (`RegisterEvent`) et Fabric (`Registry.register`). Ses champs statiques ne doivent être lus qu'à partir de cet appel (les registres refusent les nouvelles entrées ensuite).
-- Différences de loader au-delà de l'enregistrement : interface dans `common` (`fr.perret.logimod.platform`), implémentation par loader chargée via `ServiceLoader`. Pas encore utilisé : créer le package au premier besoin.
+- Différences de loader au-delà de l'enregistrement : interface dans `common` (`fr.perret.logimod.platform`), implémentation par loader chargée via `ServiceLoader`. Exemple : `ItemTransfer`.
 
 Packages de `common` (par fonctionnalité, pas par type technique) :
 

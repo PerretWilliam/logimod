@@ -1,0 +1,123 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#core",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        5,
+        5,
+        5
+      ],
+      "to": [
+        11,
+        11,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#arm",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        5,
+        5,
+        0
+      ],
+      "to": [
+        11,
+        11,
+        5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#arm",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        5,
+        5,
+        11
+      ],
+      "to": [
+        11,
+        11,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "arm": "logimod:block/item_pipe",
+    "core": "logimod:block/item_pipe"
+  }
+}

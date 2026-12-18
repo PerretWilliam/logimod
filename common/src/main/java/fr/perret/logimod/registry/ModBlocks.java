@@ -2,6 +2,8 @@ package fr.perret.logimod.registry;
 
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.chest.ChestBlock;
+import fr.perret.logimod.pipe.ItemPipeBlock;
+import fr.perret.logimod.pipe.ItemPipeBridgeBlock;
 import java.util.function.BiConsumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
@@ -14,9 +16,21 @@ public final class ModBlocks {
     public static final ChestBlock CHEST = new ChestBlock(
             BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.WOOD).noOcclusion());
 
+    public static final ItemPipeBlock ITEM_PIPE = new ItemPipeBlock(pipe());
+    public static final ItemPipeBridgeBlock ITEM_PIPE_BRIDGE = new ItemPipeBridgeBlock(pipe());
+
     private ModBlocks() {}
+
+    private static BlockBehaviour.Properties pipe() {
+        return BlockBehaviour.Properties.of()
+                .strength(2.0F)
+                .sound(SoundType.COPPER)
+                .noOcclusion();
+    }
 
     public static void register(BiConsumer<ResourceLocation, Block> registry) {
         registry.accept(LogiMod.id("chest"), CHEST);
+        registry.accept(LogiMod.id("item_pipe"), ITEM_PIPE);
+        registry.accept(LogiMod.id("item_pipe_bridge"), ITEM_PIPE_BRIDGE);
     }
 }

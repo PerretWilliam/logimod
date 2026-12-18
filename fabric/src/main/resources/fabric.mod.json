@@ -21,7 +21,8 @@
     "main": ["fr.perret.logimod.fabric.LogiModFabric"],
     "fabric-gametest": [
       "fr.perret.logimod.material.MaterialGameTests",
-      "fr.perret.logimod.chest.ChestGameTests"
+      "fr.perret.logimod.chest.ChestGameTests",
+      "fr.perret.logimod.pipe.ItemPipeGameTests"
     ]
   },
   "id": "${mod_id}",

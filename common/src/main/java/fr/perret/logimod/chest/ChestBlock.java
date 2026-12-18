@@ -1,7 +1,7 @@
 package fr.perret.logimod.chest;
 
 import com.mojang.serialization.MapCodec;
-import fr.perret.logimod.material.Material;
+import fr.perret.logimod.material.MaterialBlock;
 import fr.perret.logimod.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,7 +13,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -33,7 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** A single chest of any material. There is no double chest: a bigger material replaces it. */
-public class ChestBlock extends BaseEntityBlock {
+public class ChestBlock extends MaterialBlock {
     public static final MapCodec<ChestBlock> CODEC = simpleCodec(ChestBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 15.0);
@@ -106,29 +105,6 @@ public class ChestBlock extends BaseEntityBlock {
             player.openMenu(chest);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    /** Same formula as vanilla, with the hardness of the material instead of the one of the block. */
-    @Override
-    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        float hardness = level.getBlockEntity(pos) instanceof ChestBlockEntity chest
-                ? chest.material().map(Material::hardness).orElse(defaultDestroyTime())
-                : defaultDestroyTime();
-        if (hardness == 0.0F) {
-            return 1.0F;
-        }
-        int divider = player.hasCorrectToolForDrops(state) ? 30 : 100;
-        return player.getDestroySpeed(state) / hardness / divider;
-    }
-
-    /**
-     * Explosion resistance of the material. Overrides {@code IBlockExtension#getExplosionResistance} on NeoForge (same
-     * signature, so no {@code @Override} in common code); called by a mixin on Fabric.
-     */
-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        return level.getBlockEntity(pos) instanceof ChestBlockEntity chest
-                ? chest.material().map(Material::explosionResistance).orElse(getExplosionResistance())
-                : getExplosionResistance();
     }
 
     @Override

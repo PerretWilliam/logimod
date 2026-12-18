@@ -1,8 +1,13 @@
 {
   "block.logimod.chest": "Coffre",
   "block.logimod.chest.material": "Coffre en %s",
+  "block.logimod.item_pipe": "Tuyau d'items",
+  "block.logimod.item_pipe.material": "Tuyau d'items en %s",
+  "block.logimod.item_pipe_bridge": "Pont de tuyaux d'items",
+  "block.logimod.item_pipe_bridge.material": "Pont de tuyaux d'items en %s",
   "book.logimod.guide.landing": "Stockage, tuyaux et automatisation, un matériau à la fois.",
   "book.logimod.guide.name": "Guide LogiMod",
+  "item.logimod.wrench": "Clé de réglage",
   "itemGroup.logimod": "LogiMod",
   "material.logimod.copper": "cuivre",
   "material.logimod.diamond": "diamant",
@@ -10,5 +15,9 @@
   "material.logimod.iron": "fer",
   "material.logimod.leather": "cuir",
   "material.logimod.netherite": "netherite",
-  "material.logimod.obsidian": "obsidienne"
+  "material.logimod.obsidian": "obsidienne",
+  "message.logimod.pipe.input": "Entrée : prend les items de l'inventaire",
+  "message.logimod.pipe.none": "Désactivé",
+  "message.logimod.pipe.output": "Sortie : dépose les items dans l'inventaire",
+  "message.logimod.pipe.pipe": "Connecté"
 }

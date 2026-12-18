@@ -1,0 +1,46 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#arm",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#arm",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        5,
+        5,
+        0
+      ],
+      "to": [
+        11,
+        11,
+        4
+      ]
+    }
+  ],
+  "textures": {
+    "arm": "logimod:block/item_pipe",
+    "particle": "logimod:block/item_pipe"
+  }
+}

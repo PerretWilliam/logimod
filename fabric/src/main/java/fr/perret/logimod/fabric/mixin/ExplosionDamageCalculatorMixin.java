@@ -1,6 +1,6 @@
 package fr.perret.logimod.fabric.mixin;
 
-import fr.perret.logimod.chest.ChestBlock;
+import fr.perret.logimod.material.MaterialBlock;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Vanilla reads the explosion resistance from the block alone; chests read it from their material. */
+/** Vanilla reads the explosion resistance from the block alone; ours read it from their material. */
 @Mixin(ExplosionDamageCalculator.class)
 abstract class ExplosionDamageCalculatorMixin {
     @Inject(method = "getBlockExplosionResistance", at = @At("RETURN"), cancellable = true)
@@ -24,8 +24,8 @@ abstract class ExplosionDamageCalculatorMixin {
             BlockState state,
             FluidState fluid,
             CallbackInfoReturnable<Optional<Float>> result) {
-        if (state.getBlock() instanceof ChestBlock chest) {
-            result.setReturnValue(Optional.of(chest.getExplosionResistance(state, level, pos, explosion)));
+        if (state.getBlock() instanceof MaterialBlock block) {
+            result.setReturnValue(Optional.of(block.getExplosionResistance(state, level, pos, explosion)));
         }
     }
 }

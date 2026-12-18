@@ -1,0 +1,5 @@
+{
+  "name": "Logistics",
+  "icon": "logimod:wrench",
+  "description": "Pipes that move items from one inventory to another."
+}

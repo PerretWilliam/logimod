@@ -2,6 +2,8 @@ package fr.perret.logimod.neoforge.datagen;
 
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.material.Material;
+import fr.perret.logimod.pipe.ItemPipeBlock;
+import fr.perret.logimod.pipe.PipeConnection;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModItems;
@@ -10,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.PackOutput;
@@ -30,6 +33,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
+import net.neoforged.neoforge.client.model.generators.ModelBuilder;
+import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -46,6 +52,13 @@ public final class ModDataGen {
             "gold", Tags.Items.INGOTS_GOLD,
             "diamond", Tags.Items.GEMS_DIAMOND,
             "obsidian", Tags.Items.OBSIDIANS);
+
+    /** Pipe recipes: six of the ingredient around glass, except netherite. */
+    private static final Map<String, TagKey<Item>> PIPE_INGREDIENTS = Map.of(
+            "copper", Tags.Items.INGOTS_COPPER,
+            "iron", Tags.Items.INGOTS_IRON,
+            "gold", Tags.Items.INGOTS_GOLD,
+            "diamond", Tags.Items.GEMS_DIAMOND);
 
     private ModDataGen() {}
 
@@ -69,6 +82,15 @@ public final class ModDataGen {
                                         "Storage, pipes and automation, one material at a time."),
                                 Map.entry("block.logimod.chest", "Chest"),
                                 Map.entry("block.logimod.chest.material", "%s Chest"),
+                                Map.entry("block.logimod.item_pipe", "Item Pipe"),
+                                Map.entry("block.logimod.item_pipe.material", "%s Item Pipe"),
+                                Map.entry("block.logimod.item_pipe_bridge", "Item Pipe Bridge"),
+                                Map.entry("block.logimod.item_pipe_bridge.material", "%s Item Pipe Bridge"),
+                                Map.entry("item.logimod.wrench", "Wrench"),
+                                Map.entry("message.logimod.pipe.none", "Disabled"),
+                                Map.entry("message.logimod.pipe.pipe", "Connected"),
+                                Map.entry("message.logimod.pipe.input", "Input: takes items from the inventory"),
+                                Map.entry("message.logimod.pipe.output", "Output: puts items into the inventory"),
                                 Map.entry("material.logimod.leather", "Leather"),
                                 Map.entry("material.logimod.copper", "Copper"),
                                 Map.entry("material.logimod.iron", "Iron"),
@@ -89,6 +111,15 @@ public final class ModDataGen {
                                         "Stockage, tuyaux et automatisation, un matériau à la fois."),
                                 Map.entry("block.logimod.chest", "Coffre"),
                                 Map.entry("block.logimod.chest.material", "Coffre en %s"),
+                                Map.entry("block.logimod.item_pipe", "Tuyau d'items"),
+                                Map.entry("block.logimod.item_pipe.material", "Tuyau d'items en %s"),
+                                Map.entry("block.logimod.item_pipe_bridge", "Pont de tuyaux d'items"),
+                                Map.entry("block.logimod.item_pipe_bridge.material", "Pont de tuyaux d'items en %s"),
+                                Map.entry("item.logimod.wrench", "Clé de réglage"),
+                                Map.entry("message.logimod.pipe.none", "Désactivé"),
+                                Map.entry("message.logimod.pipe.pipe", "Connecté"),
+                                Map.entry("message.logimod.pipe.input", "Entrée : prend les items de l'inventaire"),
+                                Map.entry("message.logimod.pipe.output", "Sortie : dépose les items dans l'inventaire"),
                                 Map.entry("material.logimod.leather", "cuir"),
                                 Map.entry("material.logimod.copper", "cuivre"),
                                 Map.entry("material.logimod.iron", "fer"),
@@ -109,8 +140,8 @@ public final class ModDataGen {
                 event.includeServer(), new ItemTagProvider(output, lookup, blockTags.contentsGetter(), files));
     }
 
-    private static ItemStack chest(String material) {
-        ItemStack stack = new ItemStack(ModItems.CHEST);
+    private static ItemStack of(Item item, int count, String material) {
+        ItemStack stack = new ItemStack(item, count);
         stack.set(ModComponents.MATERIAL, ResourceKey.create(Material.REGISTRY, LogiMod.id(material)));
         return stack;
     }
@@ -126,6 +157,78 @@ public final class ModDataGen {
             var particle = modLoc("block/chest");
             simpleBlock(ModBlocks.CHEST, models().getBuilder("chest").texture("particle", particle));
             itemModels().withExistingParent("chest", mcLoc("item/chest")).texture("particle", particle);
+
+            pipe(ModBlocks.ITEM_PIPE, "item_pipe", 5);
+            pipe(ModBlocks.ITEM_PIPE_BRIDGE, "item_pipe_bridge", 4);
+            itemModels().basicItem(ModItems.WRENCH);
+        }
+
+        /** A core, one arm per connected face and a colored collar against inventories. */
+        private void pipe(ItemPipeBlock block, String name, int coreMin) {
+            var core = models().getBuilder("block/" + name + "_core")
+                    .texture("particle", modLoc("block/" + name))
+                    .texture("core", modLoc("block/" + name));
+            box(core, "#core", coreMin, coreMin, coreMin, 16 - coreMin, 16 - coreMin, 16 - coreMin, true);
+            var arm = models().getBuilder("block/" + name + "_arm")
+                    .texture("particle", modLoc("block/item_pipe"))
+                    .texture("arm", modLoc("block/item_pipe"));
+            box(arm, "#arm", 5, 5, 0, 11, 11, coreMin, true);
+
+            var parts =
+                    getMultipartBuilder(block).part().modelFile(core).addModel().end();
+            for (Direction face : Direction.values()) {
+                var property = block.connection(face);
+                part(parts, arm, face)
+                        .condition(
+                                property,
+                                property.getPossibleValues().stream()
+                                        .filter(connection -> connection != PipeConnection.NONE)
+                                        .toArray(PipeConnection[]::new));
+                if (!block.isBridge()) {
+                    part(parts, collar("input", 3), face).condition(property, PipeConnection.INPUT);
+                    part(parts, collar("output", 4), face).condition(property, PipeConnection.OUTPUT);
+                }
+            }
+
+            // In the inventory: a straight pipe, or a crossing for the bridge.
+            var item = itemModels()
+                    .withExistingParent(name, mcLoc("block/block"))
+                    .texture("core", modLoc("block/" + name))
+                    .texture("arm", modLoc("block/item_pipe"));
+            box(item, "#core", coreMin, coreMin, coreMin, 16 - coreMin, 16 - coreMin, 16 - coreMin, true);
+            box(item, "#arm", 5, 5, 0, 11, 11, coreMin, true);
+            box(item, "#arm", 5, 5, 16 - coreMin, 11, 11, 16, true);
+            if (block.isBridge()) {
+                box(item, "#arm", 0, 5, 5, coreMin, 11, 11, true);
+                box(item, "#arm", 16 - coreMin, 5, 5, 16, 11, 11, true);
+            }
+        }
+
+        /** The input collar is wider than the output one, so that they differ by more than their color. */
+        private ModelFile collar(String name, int min) {
+            var texture = modLoc("block/item_pipe_" + name);
+            var collar = models().getBuilder("block/item_pipe_" + name)
+                    .texture("particle", texture)
+                    .texture("collar", texture);
+            box(collar, "#collar", min, min, 0, 16 - min, 16 - min, 2, false);
+            return collar;
+        }
+
+        private static void box(
+                ModelBuilder<?> model, String texture, int x1, int y1, int z1, int x2, int y2, int z2, boolean tinted) {
+            model.element()
+                    .from(x1, y1, z1)
+                    .to(x2, y2, z2)
+                    .allFaces((face, builder) -> builder.texture(texture).tintindex(tinted ? 0 : -1))
+                    .end();
+        }
+
+        /** Parts are modeled towards the north. */
+        private static MultiPartBlockStateBuilder.PartBuilder part(
+                MultiPartBlockStateBuilder parts, ModelFile model, Direction face) {
+            int x = face == Direction.UP ? 270 : face == Direction.DOWN ? 90 : 0;
+            int y = face.getAxis().isVertical() ? 0 : ((int) face.toYRot() + 180) % 360;
+            return parts.part().modelFile(model).rotationX(x).rotationY(y).addModel();
         }
     }
 
@@ -150,17 +253,19 @@ public final class ModDataGen {
 
         @Override
         protected void generate() {
-            add(
-                    ModBlocks.CHEST,
-                    block -> createSingleItemTable(block)
-                            .apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
-                                    .include(ModComponents.MATERIAL)
-                                    .include(DataComponents.CUSTOM_NAME)));
+            getKnownBlocks()
+                    .forEach(known -> add(
+                            known,
+                            block -> createSingleItemTable(block)
+                                    .apply(CopyComponentsFunction.copyComponents(
+                                                    CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                            .include(ModComponents.MATERIAL)
+                                            .include(DataComponents.CUSTOM_NAME))));
         }
 
         @Override
         protected Iterable<Block> getKnownBlocks() {
-            return List.of(ModBlocks.CHEST);
+            return List.of(ModBlocks.CHEST, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
         }
     }
 
@@ -171,16 +276,16 @@ public final class ModDataGen {
 
         @Override
         protected void buildRecipes(RecipeOutput output) {
-            CHEST_INGREDIENTS.forEach(
-                    (material, ingredient) -> ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, chest(material))
-                            .pattern("###")
-                            .pattern("#C#")
-                            .pattern("###")
-                            .define('#', ingredient)
-                            .define('C', Tags.Items.CHESTS_WOODEN)
-                            .unlockedBy("has_ingredient", has(ingredient))
-                            .save(output, LogiMod.id("chest/" + material)));
-            ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, chest("netherite"))
+            CHEST_INGREDIENTS.forEach((material, ingredient) -> ShapedRecipeBuilder.shaped(
+                            RecipeCategory.DECORATIONS, of(ModItems.CHEST, 1, material))
+                    .pattern("###")
+                    .pattern("#C#")
+                    .pattern("###")
+                    .define('#', ingredient)
+                    .define('C', Tags.Items.CHESTS_WOODEN)
+                    .unlockedBy("has_ingredient", has(ingredient))
+                    .save(output, LogiMod.id("chest/" + material)));
+            ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, of(ModItems.CHEST, 1, "netherite"))
                     .pattern("DND")
                     .pattern("DCD")
                     .pattern("DDD")
@@ -189,6 +294,50 @@ public final class ModDataGen {
                     .define('C', Tags.Items.CHESTS_WOODEN)
                     .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
                     .save(output, LogiMod.id("chest/netherite"));
+
+            PIPE_INGREDIENTS.forEach((material, ingredient) -> {
+                ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE, 8, material))
+                        .pattern("###")
+                        .pattern("GGG")
+                        .pattern("###")
+                        .define('#', ingredient)
+                        .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
+                        .unlockedBy("has_ingredient", has(ingredient))
+                        .save(output, LogiMod.id("item_pipe/" + material));
+                ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE_BRIDGE, 4, material))
+                        .pattern(" # ")
+                        .pattern("#G#")
+                        .pattern(" # ")
+                        .define('#', ingredient)
+                        .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
+                        .unlockedBy("has_ingredient", has(ingredient))
+                        .save(output, LogiMod.id("item_pipe_bridge/" + material));
+            });
+            ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE, 8, "netherite"))
+                    .pattern("DND")
+                    .pattern("GGG")
+                    .pattern("DDD")
+                    .define('D', Tags.Items.GEMS_DIAMOND)
+                    .define('N', Tags.Items.INGOTS_NETHERITE)
+                    .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
+                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
+                    .save(output, LogiMod.id("item_pipe/netherite"));
+            ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE_BRIDGE, 4, "netherite"))
+                    .pattern(" N ")
+                    .pattern("DGD")
+                    .pattern(" D ")
+                    .define('D', Tags.Items.GEMS_DIAMOND)
+                    .define('N', Tags.Items.INGOTS_NETHERITE)
+                    .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
+                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
+                    .save(output, LogiMod.id("item_pipe_bridge/netherite"));
+            ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.WRENCH)
+                    .pattern("# #")
+                    .pattern(" # ")
+                    .pattern(" # ")
+                    .define('#', Tags.Items.INGOTS_IRON)
+                    .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON))
+                    .save(output);
         }
     }
 
@@ -202,7 +351,7 @@ public final class ModDataGen {
         protected void addTags(HolderLookup.Provider registries) {
             // Wooden and metal chests share one block: either tool mines it faster, none is required.
             tag(BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.CHEST);
-            tag(BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.CHEST);
+            tag(BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.CHEST, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
         }
     }
 
@@ -219,6 +368,7 @@ public final class ModDataGen {
         protected void addTags(HolderLookup.Provider registries) {
             // Empty until the first module item exists; the module slots already check it.
             tag(ModTags.MODULES);
+            tag(ModTags.WRENCHES).add(ModItems.WRENCH);
         }
     }
 }

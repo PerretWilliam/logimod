@@ -1,0 +1,46 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#core",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        4,
+        4,
+        4
+      ],
+      "to": [
+        12,
+        12,
+        12
+      ]
+    }
+  ],
+  "textures": {
+    "core": "logimod:block/item_pipe_bridge",
+    "particle": "logimod:block/item_pipe_bridge"
+  }
+}

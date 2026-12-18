@@ -6,5 +6,10 @@
     "module_slots": 4
   },
   "color": "#4D494D",
-  "texture": "minecraft:block/netherite_block"
+  "texture": "minecraft:block/netherite_block",
+  "pipe": {
+    "items_per_op": 64,
+    "interval_ticks": 4,
+    "ticks_per_block": 0.05
+  }
 }

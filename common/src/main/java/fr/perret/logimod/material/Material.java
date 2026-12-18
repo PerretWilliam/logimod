@@ -4,12 +4,14 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.pipe.PipeSpeed;
 import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * A material, loaded from {@code data/<namespace>/logimod/material/<id>.json} and synced to clients.
@@ -25,6 +27,11 @@ import net.minecraft.resources.ResourceLocation;
  *   "chest": {                   // optional: no section, no chest of this material
  *     "slots": 54,               // multiple of 9; above 54 the chest is paginated
  *     "module_slots": 2          // 0 to 4
+ *   },
+ *   "pipe": {                    // optional: no section, no pipe of this material
+ *     "interval_ticks": 10,      // ticks between two transfers
+ *     "ticks_per_block": 0.2,    // ticks added per block of distance, above 0
+ *     "items_per_op": 8          // items moved by one transfer
  *   }
  * }
  * }</pre>
@@ -36,7 +43,8 @@ public record Material(
         Optional<ResourceLocation> texture,
         float hardness,
         Optional<Float> blastResistance,
-        Optional<Chest> chest) {
+        Optional<Chest> chest,
+        Optional<PipeSpeed> pipe) {
     public static final ResourceKey<Registry<Material>> REGISTRY =
             ResourceKey.createRegistryKey(LogiMod.id("material"));
     public static final int DEFAULT_COLOR = 0xFFFFFF;
@@ -49,6 +57,12 @@ public record Material(
                     .orElseGet(() -> DataResult.error(() -> "Invalid color, expected #RRGGBB: " + value)),
             HexColor::format);
 
+    private static final Codec<PipeSpeed> PIPE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    ExtraCodecs.POSITIVE_INT.fieldOf("interval_ticks").forGetter(PipeSpeed::intervalTicks),
+                    ExtraCodecs.POSITIVE_FLOAT.fieldOf("ticks_per_block").forGetter(PipeSpeed::ticksPerBlock),
+                    ExtraCodecs.POSITIVE_INT.fieldOf("items_per_op").forGetter(PipeSpeed::itemsPerOp))
+            .apply(instance, PipeSpeed::new));
+
     public static final Codec<Material> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     COLOR_CODEC.fieldOf("color").forGetter(Material::color),
                     ResourceLocation.CODEC.optionalFieldOf("texture").forGetter(Material::texture),
@@ -56,7 +70,8 @@ public record Material(
                     Codec.floatRange(0.0F, Float.MAX_VALUE)
                             .optionalFieldOf("blast_resistance")
                             .forGetter(Material::blastResistance),
-                    Chest.CODEC.optionalFieldOf("chest").forGetter(Material::chest))
+                    Chest.CODEC.optionalFieldOf("chest").forGetter(Material::chest),
+                    PIPE_CODEC.optionalFieldOf("pipe").forGetter(Material::pipe))
             .apply(instance, Material::new));
 
     /** Resistance to explosions; defaults to the hardness, as for vanilla blocks built with a single strength. */

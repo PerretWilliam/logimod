@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "G": {
+      "tag": "c:glass_blocks/colorless"
+    },
+    "N": {
+      "tag": "c:ingots/netherite"
+    }
+  },
+  "pattern": [
+    "DND",
+    "GGG",
+    "DDD"
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:netherite"
+    },
+    "count": 8,
+    "id": "logimod:item_pipe"
+  }
+}
