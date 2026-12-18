@@ -3,6 +3,7 @@ package fr.perret.logimod.registry;
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.chest.ChestMenu;
 import fr.perret.logimod.chest.ChestPages;
+import fr.perret.logimod.furnace.FurnaceMenu;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
@@ -18,6 +19,8 @@ public final class ModMenus {
                     FeatureFlags.VANILLA_SET))
             .toList();
 
+    public static final MenuType<FurnaceMenu> FURNACE = new MenuType<>(FurnaceMenu::client, FeatureFlags.VANILLA_SET);
+
     private ModMenus() {}
 
     public static MenuType<ChestMenu> chest(int rows) {
@@ -28,5 +31,6 @@ public final class ModMenus {
         for (int rows = 1; rows <= ChestPages.MAX_ROWS; rows++) {
             registry.accept(LogiMod.id("chest_" + rows), chest(rows));
         }
+        registry.accept(LogiMod.id("furnace"), FURNACE);
     }
 }

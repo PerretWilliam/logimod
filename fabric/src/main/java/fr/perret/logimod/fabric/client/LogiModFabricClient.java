@@ -2,7 +2,9 @@ package fr.perret.logimod.fabric.client;
 
 import fr.perret.logimod.chest.client.ChestRenderer;
 import fr.perret.logimod.chest.client.ChestScreen;
-import fr.perret.logimod.pipe.client.PipeColors;
+import fr.perret.logimod.furnace.client.FurnaceRenderer;
+import fr.perret.logimod.furnace.client.FurnaceScreen;
+import fr.perret.logimod.material.client.MaterialColors;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModItems;
@@ -17,12 +19,24 @@ public final class LogiModFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ModMenus.CHESTS.forEach(type -> MenuScreens.register(type, ChestScreen::new));
+        MenuScreens.register(ModMenus.FURNACE, FurnaceScreen::new);
         BlockEntityRendererRegistry.register(ModBlockEntities.CHEST, ChestRenderer::new);
-        ColorProviderRegistry.BLOCK.register(PipeColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
-        ColorProviderRegistry.ITEM.register(PipeColors::item, ModItems.ITEM_PIPE, ModItems.ITEM_PIPE_BRIDGE);
+        BlockEntityRendererRegistry.register(ModBlockEntities.FURNACE, FurnaceRenderer::new);
+        ColorProviderRegistry.BLOCK.register(MaterialColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
+        ColorProviderRegistry.ITEM.register(
+                MaterialColors::item,
+                ModItems.ITEM_PIPE,
+                ModItems.ITEM_PIPE_BRIDGE,
+                ModItems.SPEED_MODULE,
+                ModItems.EFFICIENCY_MODULE,
+                ModItems.DUPLICATION_MODULE);
         BuiltinItemRendererRegistry.INSTANCE.register(
                 ModItems.CHEST,
                 (stack, context, pose, buffers, light, overlay) ->
                         ChestRenderer.renderItem(stack, pose, buffers, light, overlay));
+        BuiltinItemRendererRegistry.INSTANCE.register(
+                ModItems.FURNACE,
+                (stack, context, pose, buffers, light, overlay) ->
+                        FurnaceRenderer.renderItem(stack, pose, buffers, light, overlay));
     }
 }

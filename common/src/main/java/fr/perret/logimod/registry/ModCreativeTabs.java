@@ -4,6 +4,7 @@ import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.pipe.PipeSpeed;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -27,7 +28,24 @@ public final class ModCreativeTabs {
                     accept(output, materials, ModItems.CHEST, Material::chest, Material.Chest::slots);
                     accept(output, materials, ModItems.ITEM_PIPE, Material::pipe, PipeSpeed::itemsPerOp);
                     accept(output, materials, ModItems.ITEM_PIPE_BRIDGE, Material::pipe, PipeSpeed::itemsPerOp);
+                    accept(output, materials, ModItems.FURNACE, Material::furnace, furnace ->
+                            (int) (furnace.speed() * 100));
+                    for (var module :
+                            List.of(ModItems.SPEED_MODULE, ModItems.EFFICIENCY_MODULE, ModItems.DUPLICATION_MODULE)) {
+                        accept(
+                                output,
+                                materials,
+                                module,
+                                material -> Optional.ofNullable(
+                                        material.furnaceModules().get(module.type())),
+                                // The strongest effect: modules of one type only differ by it.
+                                effect -> (int) (100
+                                        * (Math.max(effect.speed(), effect.fuelMultiplier()) + effect.duplication())));
+                    }
                 });
+                output.accept(ModItems.SORTING_MODULE);
+                output.accept(ModItems.FILTER_MODULE);
+                output.accept(ModItems.COMPACTING_MODULE);
                 output.accept(ModItems.WRENCH);
             })
             .build();

@@ -41,7 +41,6 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
     private static ModelPart bottom;
     private static ModelPart lid;
     private static ModelPart lock;
-    private static final ChestTextures TEXTURES = new ChestTextures();
 
     private final BlockEntityRendererProvider.Context context;
 
@@ -51,7 +50,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
         bottom = root.getChild("bottom");
         lid = root.getChild("lid");
         lock = root.getChild("lock");
-        TEXTURES.clear();
+        ChestTextures.TEXTURES.clear();
     }
 
     @Override
@@ -136,7 +135,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
             @Nullable ResourceKey<Material> key,
             Optional<Material> material,
             float openness) {
-        Optional<ResourceLocation> texture = key == null ? Optional.empty() : TEXTURES.get(key, material);
+        Optional<ResourceLocation> texture = key == null ? Optional.empty() : ChestTextures.TEXTURES.get(key, material);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture.orElse(BASE_TEXTURE)));
         int tint = texture.isPresent()
                 ? WHITE

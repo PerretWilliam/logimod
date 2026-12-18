@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "logimod:item/chest_module",
+    "layer1": "logimod:item/filter_module"
+  }
+}

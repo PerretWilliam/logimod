@@ -6,5 +6,10 @@
     "module_slots": 3
   },
   "color": "#3B2754",
+  "furnace": {
+    "fuel_multiplier": 3,
+    "module_slots": 3,
+    "speed": 2
+  },
   "texture": "minecraft:block/obsidian"
 }

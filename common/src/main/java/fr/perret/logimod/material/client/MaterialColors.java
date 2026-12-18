@@ -1,4 +1,4 @@
-package fr.perret.logimod.pipe.client;
+package fr.perret.logimod.material.client;
 
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.material.MaterialHolder;
@@ -10,9 +10,9 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** Tints the static pipe models with the color of their material. */
-public final class PipeColors {
-    private PipeColors() {}
+/** Tints the static models with the color of their material. */
+public final class MaterialColors {
+    private MaterialColors() {}
 
     public static int block(
             BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int tintIndex) {
@@ -21,7 +21,11 @@ public final class PipeColors {
                 : Material.DEFAULT_COLOR;
     }
 
+    /** Only the first layer is tinted: the next ones are drawn as is. */
     public static int item(ItemStack stack, int tintIndex) {
+        if (tintIndex != 0) {
+            return 0xFFFFFFFF;
+        }
         var level = Minecraft.getInstance().level;
         var material = stack.get(ModComponents.MATERIAL);
         int color = level == null || material == null

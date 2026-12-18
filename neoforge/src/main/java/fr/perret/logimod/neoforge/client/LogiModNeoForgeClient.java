@@ -4,7 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.chest.client.ChestRenderer;
 import fr.perret.logimod.chest.client.ChestScreen;
-import fr.perret.logimod.pipe.client.PipeColors;
+import fr.perret.logimod.furnace.client.FurnaceRenderer;
+import fr.perret.logimod.furnace.client.FurnaceScreen;
+import fr.perret.logimod.material.client.MaterialColors;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModItems;
@@ -30,51 +32,67 @@ public final class LogiModNeoForgeClient {
     @SubscribeEvent
     static void onMenuScreens(RegisterMenuScreensEvent event) {
         ModMenus.CHESTS.forEach(type -> event.register(type, ChestScreen::new));
+        event.register(ModMenus.FURNACE, FurnaceScreen::new);
     }
 
     @SubscribeEvent
     static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.CHEST, ChestRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.FURNACE, FurnaceRenderer::new);
     }
 
     @SubscribeEvent
     static void onBlockColors(RegisterColorHandlersEvent.Block event) {
-        event.register(PipeColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
+        event.register(MaterialColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
     }
 
     @SubscribeEvent
     static void onItemColors(RegisterColorHandlersEvent.Item event) {
-        event.register(PipeColors::item, ModItems.ITEM_PIPE, ModItems.ITEM_PIPE_BRIDGE);
+        event.register(
+                MaterialColors::item,
+                ModItems.ITEM_PIPE,
+                ModItems.ITEM_PIPE_BRIDGE,
+                ModItems.SPEED_MODULE,
+                ModItems.EFFICIENCY_MODULE,
+                ModItems.DUPLICATION_MODULE);
     }
 
     @SubscribeEvent
     static void onClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(
-                new IClientItemExtensions() {
-                    private BlockEntityWithoutLevelRenderer renderer;
+        event.registerItem(itemRenderer(ChestRenderer::renderItem), ModItems.CHEST);
+        event.registerItem(itemRenderer(FurnaceRenderer::renderItem), ModItems.FURNACE);
+    }
 
-                    @Override
-                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                        if (renderer == null) {
-                            Minecraft minecraft = Minecraft.getInstance();
-                            renderer =
-                                    new BlockEntityWithoutLevelRenderer(
-                                            minecraft.getBlockEntityRenderDispatcher(), minecraft.getEntityModels()) {
-                                        @Override
-                                        public void renderByItem(
-                                                ItemStack stack,
-                                                ItemDisplayContext context,
-                                                PoseStack pose,
-                                                MultiBufferSource buffers,
-                                                int light,
-                                                int overlay) {
-                                            ChestRenderer.renderItem(stack, pose, buffers, light, overlay);
-                                        }
-                                    };
-                        }
-                        return renderer;
-                    }
-                },
-                ModItems.CHEST);
+    @FunctionalInterface
+    private interface ItemDrawer {
+        void draw(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay);
+    }
+
+    private static IClientItemExtensions itemRenderer(ItemDrawer drawer) {
+        return new IClientItemExtensions() {
+            private BlockEntityWithoutLevelRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    Minecraft minecraft = Minecraft.getInstance();
+                    renderer =
+                            new BlockEntityWithoutLevelRenderer(
+                                    minecraft.getBlockEntityRenderDispatcher(), minecraft.getEntityModels()) {
+                                @Override
+                                public void renderByItem(
+                                        ItemStack stack,
+                                        ItemDisplayContext context,
+                                        PoseStack pose,
+                                        MultiBufferSource buffers,
+                                        int light,
+                                        int overlay) {
+                                    drawer.draw(stack, pose, buffers, light, overlay);
+                                }
+                            };
+                }
+                return renderer;
+            }
+        };
     }
 }

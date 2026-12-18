@@ -1,0 +1,53 @@
+{
+  "pages": [
+    {
+      "text": "One furnace per material. Speed and items cooked per fuel, compared with a regular furnace:$(br2)$(l)Copper$() ×1.25 and ×1.2$(br)$(l)Iron$() ×1.5 and ×1.4$(br)$(l)Gold$() ×2.5 and ×1.5$(br)$(l)Diamond$() ×3.5 and ×2$(br)$(l)Obsidian$() ×2 and ×3$(br)$(l)Netherite$() ×5 and ×3$(br2)Cooking faster does not use more fuel per item.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Pipes and hoppers: the $(l)top$() takes the items to cook, the $(l)sides$() take the fuel, and the $(l)bottom$() gives the result.$(br2)Hover the arrow of the furnace to see its speed and fuel use, modules included.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Modules$() go on the left: 1 slot for copper, 2 for iron and gold, 3 for diamond and obsidian, 4 for netherite.$(br2)$(l)Speed$(): faster, but fewer items per fuel.$(br)$(l)Efficiency$(): the opposite.$(br2)Their material sets their strength, and their effects add up.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "The $(l)duplication$() module gives a chance to double the result, only for $(l)ores$() and raw metals. It lowers the number of items per fuel.$(br2)From 10% in copper to 100% in netherite. Chances add up, but a result is at most doubled.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:furnace/iron",
+      "recipe": "logimod:furnace/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:furnace/diamond",
+      "recipe": "logimod:furnace/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:furnace/netherite",
+      "recipe": "logimod:furnace/obsidian",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:speed_module/netherite",
+      "recipe": "logimod:speed_module/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:efficiency_module/netherite",
+      "recipe": "logimod:efficiency_module/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:duplication_module/netherite",
+      "recipe": "logimod:duplication_module/copper",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Furnaces",
+  "icon": "logimod:furnace",
+  "category": "logimod:smelting"
+}

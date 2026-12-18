@@ -1,6 +1,7 @@
 package fr.perret.logimod.chest.client;
 
 import fr.perret.logimod.chest.ChestMenu;
+import fr.perret.logimod.module.client.ModulePanel;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -9,13 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
-/** Vanilla chest look, with page buttons above the grid and a module panel on the right. */
+/** Vanilla chest look, with page buttons above the grid and a module tab on the left. */
 public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
     private static final ResourceLocation BACKGROUND =
             ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
-    private static final int PANEL_COLOR = 0xFFC6C6C6;
-    private static final int PANEL_X = ChestMenu.MODULE_SLOT_X - 7;
-    private static final int PANEL_WIDTH = 32;
 
     private Button previous;
     private Button next;
@@ -88,29 +86,16 @@ public class ChestScreen extends AbstractContainerScreen<ChestMenu> {
                         topPos + slot.y - 1,
                         leftPos + slot.x + 17,
                         topPos + slot.y + 17,
-                        PANEL_COLOR);
+                        ModulePanel.COLOR);
             }
         }
-        if (menu.moduleSlots() > 0) {
-            int x = leftPos + PANEL_X;
-            int bottom = topPos + 18 + menu.moduleSlots() * 18 + 7;
-            graphics.fill(x, topPos + 11, x + PANEL_WIDTH - 4, bottom, 0xFF000000);
-            graphics.fill(x, topPos + 12, x + PANEL_WIDTH - 5, bottom - 1, PANEL_COLOR);
-            for (int i = 0; i < menu.moduleSlots(); i++) {
-                // Slot frame cut from the chest texture.
-                graphics.blit(BACKGROUND, leftPos + ChestMenu.MODULE_SLOT_X - 1, topPos + 17 + i * 18, 7, 17, 18, 18);
-            }
-        }
+        ModulePanel.render(graphics, BACKGROUND, 222, leftPos, topPos, menu.moduleSlots());
     }
 
     /** The module panel lies outside the vanilla frame: a click there is not a click outside the screen. */
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
-        boolean inPanel = menu.moduleSlots() > 0
-                && mouseX >= guiLeft + PANEL_X
-                && mouseX < guiLeft + PANEL_X + PANEL_WIDTH
-                && mouseY >= guiTop + 11
-                && mouseY < guiTop + 25 + menu.moduleSlots() * 18;
-        return !inPanel && super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton);
+        return !ModulePanel.contains(mouseX - guiLeft, mouseY - guiTop, menu.moduleSlots())
+                && super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton);
     }
 }

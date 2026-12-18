@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "tag": "c:ingots/copper"
+    },
+    "F": {
+      "tag": "c:player_workstations/furnaces"
+    }
+  },
+  "pattern": [
+    "###",
+    "#F#",
+    "###"
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:copper"
+    },
+    "count": 1,
+    "id": "logimod:furnace"
+  }
+}

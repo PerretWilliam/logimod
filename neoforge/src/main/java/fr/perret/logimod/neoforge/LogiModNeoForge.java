@@ -2,6 +2,7 @@ package fr.perret.logimod.neoforge;
 
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.chest.ChestGameTests;
+import fr.perret.logimod.furnace.FurnaceGameTests;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.material.MaterialGameTests;
 import fr.perret.logimod.neoforge.datagen.ModDataGen;
@@ -32,14 +33,15 @@ public final class LogiModNeoForge {
                 event -> event.dataPackRegistry(Material.REGISTRY, Material.CODEC, Material.CODEC));
         modBus.addListener(RegisterEvent.class, LogiModNeoForge::register);
         // Vanilla hoppers read the container itself; pipes, ours and those of other mods, look for this capability.
-        modBus.addListener(
-                RegisterCapabilitiesEvent.class,
-                event -> event.registerBlockEntity(
-                        Capabilities.ItemHandler.BLOCK, ModBlockEntities.CHEST, SidedInvWrapper::new));
+        modBus.addListener(RegisterCapabilitiesEvent.class, event -> {
+            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.CHEST, SidedInvWrapper::new);
+            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.FURNACE, SidedInvWrapper::new);
+        });
         modBus.addListener(RegisterGameTestsEvent.class, event -> {
             CommonGameTests.register(MaterialGameTests.class);
             CommonGameTests.register(ChestGameTests.class);
             CommonGameTests.register(ItemPipeGameTests.class);
+            CommonGameTests.register(FurnaceGameTests.class);
         });
         modBus.addListener(GatherDataEvent.class, ModDataGen::gather);
     }

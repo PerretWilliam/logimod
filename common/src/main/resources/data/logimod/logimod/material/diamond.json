@@ -5,10 +5,29 @@
     "module_slots": 3
   },
   "color": "#4AEDD9",
+  "furnace": {
+    "fuel_multiplier": 2,
+    "module_slots": 3,
+    "speed": 3.5
+  },
   "texture": "minecraft:block/diamond_block",
   "pipe": {
     "items_per_op": 32,
     "interval_ticks": 5,
     "ticks_per_block": 0.1
+  },
+  "furnace_modules": {
+    "efficiency": {
+      "fuel_multiplier": 1.4,
+      "speed": 0.85
+    },
+    "speed": {
+      "fuel_multiplier": 0.8,
+      "speed": 1.4
+    },
+    "duplication": {
+      "fuel_multiplier": 0.7,
+      "duplication": 0.6
+    }
   }
 }

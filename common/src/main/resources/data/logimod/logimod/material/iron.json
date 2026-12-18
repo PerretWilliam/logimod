@@ -5,10 +5,29 @@
     "module_slots": 1
   },
   "color": "#D8D8D8",
+  "furnace": {
+    "fuel_multiplier": 1.4,
+    "module_slots": 2,
+    "speed": 1.5
+  },
   "texture": "minecraft:block/iron_block",
   "pipe": {
     "items_per_op": 8,
     "interval_ticks": 10,
     "ticks_per_block": 0.2
+  },
+  "furnace_modules": {
+    "efficiency": {
+      "fuel_multiplier": 1.2,
+      "speed": 0.9
+    },
+    "speed": {
+      "fuel_multiplier": 0.9,
+      "speed": 1.2
+    },
+    "duplication": {
+      "fuel_multiplier": 0.85,
+      "duplication": 0.2
+    }
   }
 }
