@@ -4,7 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.chest.client.ChestRenderer;
 import fr.perret.logimod.chest.client.ChestScreen;
+import fr.perret.logimod.pipe.client.PipeColors;
 import fr.perret.logimod.registry.ModBlockEntities;
+import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModItems;
 import fr.perret.logimod.registry.ModMenus;
 import net.minecraft.client.Minecraft;
@@ -16,6 +18,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
@@ -32,6 +35,16 @@ public final class LogiModNeoForgeClient {
     @SubscribeEvent
     static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.CHEST, ChestRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void onBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register(PipeColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE);
+    }
+
+    @SubscribeEvent
+    static void onItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register(PipeColors::item, ModItems.ITEM_PIPE, ModItems.ITEM_PIPE_BRIDGE);
     }
 
     @SubscribeEvent

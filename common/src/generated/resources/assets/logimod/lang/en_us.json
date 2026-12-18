@@ -1,8 +1,13 @@
 {
   "block.logimod.chest": "Chest",
   "block.logimod.chest.material": "%s Chest",
+  "block.logimod.item_pipe": "Item Pipe",
+  "block.logimod.item_pipe.material": "%s Item Pipe",
+  "block.logimod.item_pipe_bridge": "Item Pipe Bridge",
+  "block.logimod.item_pipe_bridge.material": "%s Item Pipe Bridge",
   "book.logimod.guide.landing": "Storage, pipes and automation, one material at a time.",
   "book.logimod.guide.name": "LogiMod Guide",
+  "item.logimod.wrench": "Wrench",
   "itemGroup.logimod": "LogiMod",
   "material.logimod.copper": "Copper",
   "material.logimod.diamond": "Diamond",
@@ -10,5 +15,9 @@
   "material.logimod.iron": "Iron",
   "material.logimod.leather": "Leather",
   "material.logimod.netherite": "Netherite",
-  "material.logimod.obsidian": "Obsidian"
+  "material.logimod.obsidian": "Obsidian",
+  "message.logimod.pipe.input": "Input: takes items from the inventory",
+  "message.logimod.pipe.none": "Disabled",
+  "message.logimod.pipe.output": "Output: puts items into the inventory",
+  "message.logimod.pipe.pipe": "Connected"
 }

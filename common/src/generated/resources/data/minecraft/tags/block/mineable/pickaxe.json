@@ -1,5 +1,7 @@
 {
   "values": [
-    "logimod:chest"
+    "logimod:chest",
+    "logimod:item_pipe",
+    "logimod:item_pipe_bridge"
   ]
 }

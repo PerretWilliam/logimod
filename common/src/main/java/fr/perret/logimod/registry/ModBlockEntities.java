@@ -2,6 +2,7 @@ package fr.perret.logimod.registry;
 
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.chest.ChestBlockEntity;
+import fr.perret.logimod.pipe.ItemPipeBlockEntity;
 import java.util.function.BiConsumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -11,9 +12,15 @@ public final class ModBlockEntities {
     public static final BlockEntityType<ChestBlockEntity> CHEST =
             BlockEntityType.Builder.of(ChestBlockEntity::new, ModBlocks.CHEST).build(null);
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final BlockEntityType<ItemPipeBlockEntity> ITEM_PIPE = BlockEntityType.Builder.of(
+                    ItemPipeBlockEntity::new, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE)
+            .build(null);
+
     private ModBlockEntities() {}
 
     public static void register(BiConsumer<ResourceLocation, BlockEntityType<?>> registry) {
         registry.accept(LogiMod.id("chest"), CHEST);
+        registry.accept(LogiMod.id("item_pipe"), ITEM_PIPE);
     }
 }

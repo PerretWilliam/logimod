@@ -5,5 +5,10 @@
     "module_slots": 3
   },
   "color": "#4AEDD9",
-  "texture": "minecraft:block/diamond_block"
+  "texture": "minecraft:block/diamond_block",
+  "pipe": {
+    "items_per_op": 32,
+    "interval_ticks": 5,
+    "ticks_per_block": 0.1
+  }
 }

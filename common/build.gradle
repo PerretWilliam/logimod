@@ -13,6 +13,11 @@ neoForge {
     }
 }
 
+dependencies {
+    // Shipped with Minecraft, which is not on the test classpath.
+    testRuntimeOnly 'it.unimi.dsi:fastutil:8.5.12'
+}
+
 // Output of `:neoforge:runData`, shared with both loaders.
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 

@@ -1,0 +1,52 @@
+{
+  "pages": [
+    {
+      "text": "A pipe connects by itself to neighboring pipes, whatever their material, and to inventories. By default it $(l)puts$() items into them: $(9)blue$() collar.$(br2)Click the arm touching the source chest with a $(l)wrench$(): it becomes an $(l)input$(), with a wide $(6)orange$() collar, and takes items from the chest.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Each click moves on: output, input, disabled. Between two pipes, the wrench cuts or restores the connection. To restore a disabled face, click that side of the pipe.$(br2)Items go to the $(l)nearest$() inventory that accepts them, then to the next one when it is full.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "The material sets the throughput: 4 items at a time for $(l)copper$(), 8 for $(l)iron$(), 16 for $(l)gold$(), 32 for $(l)diamond$(), 64 for $(l)netherite$(). The longer the path, the longer the wait between transfers.$(br2)A path is as slow as its $(l)slowest$() pipe.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "A $(l)bridge$() lets two lines cross without mixing: an item entering one side leaves by the opposite one. It counts as two blocks of distance and only connects to pipes.$(br2)Nothing is sent to an area that is not loaded.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe": "logimod:wrench",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/copper",
+      "recipe": "logimod:item_pipe/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/iron",
+      "recipe": "logimod:item_pipe/iron",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/gold",
+      "recipe": "logimod:item_pipe/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/diamond",
+      "recipe": "logimod:item_pipe/diamond",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/netherite",
+      "recipe": "logimod:item_pipe/netherite",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Item Pipes",
+  "icon": "logimod:wrench",
+  "category": "logimod:logistics"
+}

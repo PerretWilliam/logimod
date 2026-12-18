@@ -5,5 +5,10 @@
     "module_slots": 1
   },
   "color": "#E77C56",
-  "texture": "minecraft:block/copper_block"
+  "texture": "minecraft:block/copper_block",
+  "pipe": {
+    "items_per_op": 4,
+    "interval_ticks": 20,
+    "ticks_per_block": 0.5
+  }
 }

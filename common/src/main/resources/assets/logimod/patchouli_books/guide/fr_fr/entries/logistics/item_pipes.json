@@ -1,0 +1,52 @@
+{
+  "pages": [
+    {
+      "text": "Un tuyau se connecte tout seul aux tuyaux voisins, quel que soit leur matériau, et aux inventaires. Par défaut, il $(l)dépose$() les items : collier $(9)bleu$().$(br2)Clique avec une $(l)clé$() sur le bras qui touche le coffre de départ : il devient une $(l)entrée$(), avec un large collier $(6)orange$(), et prend les items du coffre.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Chaque clic passe à la suite : sortie, entrée, désactivé. Entre deux tuyaux, la clé coupe ou rétablit la connexion. Pour rétablir une face désactivée, clique sur le côté du tuyau.$(br2)Les items vont dans l'inventaire $(l)le plus proche$() qui les accepte, puis dans le suivant quand il est plein.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Le matériau fixe le débit : 4 items à la fois en $(l)cuivre$(), 8 en $(l)fer$(), 16 en $(l)or$(), 32 en $(l)diamant$(), 64 en $(l)netherite$(). Plus le trajet est long, plus les envois sont espacés.$(br2)Un trajet est aussi lent que son tuyau $(l)le plus lent$().",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Le $(l)pont$() laisse deux lignes se croiser sans se mélanger : un item entré d'un côté ressort en face. Il compte comme deux blocs de distance et ne se connecte qu'à des tuyaux.$(br2)Rien n'est envoyé vers une zone qui n'est pas chargée.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe": "logimod:wrench",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/copper",
+      "recipe": "logimod:item_pipe/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/iron",
+      "recipe": "logimod:item_pipe/iron",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/gold",
+      "recipe": "logimod:item_pipe/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/diamond",
+      "recipe": "logimod:item_pipe/diamond",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:item_pipe_bridge/netherite",
+      "recipe": "logimod:item_pipe/netherite",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Tuyaux d'items",
+  "icon": "logimod:wrench",
+  "category": "logimod:logistics"
+}

@@ -5,5 +5,10 @@
     "module_slots": 2
   },
   "color": "#FDF55F",
-  "texture": "minecraft:block/gold_block"
+  "texture": "minecraft:block/gold_block",
+  "pipe": {
+    "items_per_op": 16,
+    "interval_ticks": 8,
+    "ticks_per_block": 0.15
+  }
 }
