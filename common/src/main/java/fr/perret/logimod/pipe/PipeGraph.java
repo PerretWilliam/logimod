@@ -31,10 +31,15 @@ public final class PipeGraph {
 
     /**
      * @param connections bit set of the faces connected to another pipe
-     * @param outputs bit set of the faces that push items into an inventory
+     * @param outputs bit set of the faces that lead to an inventory or a tank
      * @param bridge whether items only go straight through, without mixing between axes
+     * @param marked whether {@link #marked} lists it
      */
-    public record Pipe(int connections, int outputs, boolean bridge, PipeSpeed speed) {}
+    public record Pipe(int connections, int outputs, boolean bridge, PipeSpeed speed, boolean marked) {
+        public Pipe(int connections, int outputs, boolean bridge, PipeSpeed speed) {
+            this(connections, outputs, bridge, speed, false);
+        }
+    }
 
     /** The shortest path to an output face. The distance counts every pipe of the path, both ends included. */
     public record Route(long pipe, int face, int distance, PipeSpeed speed) {
@@ -45,6 +50,8 @@ public final class PipeGraph {
 
     private static final class Network {
         private boolean stale;
+        private final List<Long> members = new ArrayList<>();
+        private final List<Long> marked = new ArrayList<>();
         private final Long2ObjectMap<List<Route>> routes = new Long2ObjectOpenHashMap<>();
     }
 
@@ -84,16 +91,28 @@ public final class PipeGraph {
         if (start == null || start.bridge()) {
             return List.of();
         }
-        Network network = networks.get(from);
-        if (network == null || network.stale) {
-            network = explore(from);
-        }
+        Network network = network(from);
         List<Route> routes = network.routes.get(from);
         if (routes == null) {
             routes = findRoutes(from, start);
             network.routes.put(from, routes);
         }
         return routes;
+    }
+
+    /** The marked pipes of the network of a pipe, itself included. */
+    public List<Long> marked(long from) {
+        return pipes.containsKey(from) ? network(from).marked : List.of();
+    }
+
+    /** Every pipe of the network of a pipe, bridges excepted. The same list until the network changes. */
+    public List<Long> members(long from) {
+        return pipes.containsKey(from) ? network(from).members : List.of();
+    }
+
+    private Network network(long from) {
+        Network network = networks.get(from);
+        return network == null || network.stale ? explore(from) : network;
     }
 
     /** Marks the networks of a position and of its neighbors as changed, looking through bridges. */
@@ -124,6 +143,10 @@ public final class PipeGraph {
         while (!queue.isEmpty()) {
             long pos = queue.dequeueLong();
             networks.put(pos, network);
+            network.members.add(pos);
+            if (pipes.get(pos).marked()) {
+                network.marked.add(pos);
+            }
             for (int face = 0; face < FACES; face++) {
                 Step next = step(new Step(pos, 0, PipeSpeed.DEFAULT), face);
                 if (next != null && seen.add(next.pos())) {

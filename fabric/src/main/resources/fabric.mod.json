@@ -23,6 +23,7 @@
       "fr.perret.logimod.material.MaterialGameTests",
       "fr.perret.logimod.chest.ChestGameTests",
       "fr.perret.logimod.pipe.ItemPipeGameTests",
+      "fr.perret.logimod.pipe.FluidPipeGameTests",
       "fr.perret.logimod.furnace.FurnaceGameTests"
     ]
   },

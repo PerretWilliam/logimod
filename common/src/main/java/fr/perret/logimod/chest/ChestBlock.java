@@ -4,7 +4,10 @@ import com.mojang.serialization.MapCodec;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.material.MaterialBlock;
 import fr.perret.logimod.registry.ModBlockEntities;
+import fr.perret.logimod.registry.ModComponents;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -20,6 +23,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -31,21 +35,33 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-/** A single chest of any material. There is no double chest: a bigger material replaces it. */
+/**
+ * A chest of any material. Two chests of the same material placed side by side form a double chest, with the same
+ * placement rules as vanilla: sneak to keep them apart.
+ */
 public class ChestBlock extends MaterialBlock {
     public static final MapCodec<ChestBlock> CODEC = simpleCodec(ChestBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<ChestType> TYPE = BlockStateProperties.CHEST_TYPE;
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 15.0);
+    private static final Map<Direction, VoxelShape> HALF_SHAPES = Map.of(
+            Direction.NORTH, Block.box(1.0, 0.0, 0.0, 15.0, 14.0, 15.0),
+            Direction.SOUTH, Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 16.0),
+            Direction.WEST, Block.box(0.0, 0.0, 1.0, 15.0, 14.0, 15.0),
+            Direction.EAST, Block.box(1.0, 0.0, 1.0, 16.0, 14.0, 15.0));
 
     public ChestBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+        registerDefaultState(
+                defaultBlockState().setValue(FACING, Direction.NORTH).setValue(TYPE, ChestType.SINGLE));
     }
 
     @Override
@@ -55,7 +71,7 @@ public class ChestBlock extends MaterialBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, TYPE);
     }
 
     @Override
@@ -73,8 +89,72 @@ public class ChestBlock extends MaterialBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState()
-                .setValue(FACING, context.getHorizontalDirection().getOpposite());
+        Direction facing = context.getHorizontalDirection().getOpposite();
+        Direction clicked = context.getClickedFace();
+        ChestType type = ChestType.SINGLE;
+        if (!context.isSecondaryUseActive()) {
+            if (facing == joinableFacing(context, facing.getClockWise())) {
+                type = ChestType.LEFT;
+            } else if (facing == joinableFacing(context, facing.getCounterClockWise())) {
+                type = ChestType.RIGHT;
+            }
+        } else if (clicked.getAxis().isHorizontal()) {
+            // Sneaking on the side of a chest joins that one, whichever way the player looks.
+            Direction other = joinableFacing(context, clicked.getOpposite());
+            if (other != null && other.getAxis() != clicked.getAxis()) {
+                facing = other;
+                type = other.getClockWise() == clicked.getOpposite() ? ChestType.LEFT : ChestType.RIGHT;
+            }
+        }
+        return defaultBlockState().setValue(FACING, facing).setValue(TYPE, type);
+    }
+
+    /** Facing of the neighbor if it is a single chest of the same material as the placed item. */
+    private @Nullable Direction joinableFacing(BlockPlaceContext context, Direction side) {
+        BlockPos pos = context.getClickedPos().relative(side);
+        BlockState state = context.getLevel().getBlockState(pos);
+        return state.is(this)
+                        && state.getValue(TYPE) == ChestType.SINGLE
+                        && context.getLevel().getBlockEntity(pos) instanceof ChestBlockEntity chest
+                        && Objects.equals(
+                                chest.materialKey(), context.getItemInHand().get(ModComponents.MATERIAL))
+                ? state.getValue(FACING)
+                : null;
+    }
+
+    /** Side of the other half; null for a single chest. */
+    static @Nullable Direction partnerSide(BlockState state) {
+        return switch (state.getValue(TYPE)) {
+            case SINGLE -> null;
+            case LEFT -> state.getValue(FACING).getClockWise();
+            case RIGHT -> state.getValue(FACING).getCounterClockWise();
+        };
+    }
+
+    /** The new half chooses its partner, which follows here; a half that loses its partner becomes a single chest. */
+    @Override
+    protected BlockState updateShape(
+            BlockState state,
+            Direction side,
+            BlockState neighbor,
+            LevelAccessor level,
+            BlockPos pos,
+            BlockPos neighborPos) {
+        boolean joined = neighbor.is(this)
+                && neighbor.getValue(FACING) == state.getValue(FACING)
+                && partnerSide(neighbor) == side.getOpposite();
+        if (joined && state.getValue(TYPE) == ChestType.SINGLE) {
+            return state.setValue(TYPE, neighbor.getValue(TYPE).getOpposite());
+        }
+        return !joined && partnerSide(state) == side ? state.setValue(TYPE, ChestType.SINGLE) : state;
+    }
+
+    /** Joining or losing a half changes how full the chest is. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        if (oldState.is(this)) {
+            level.updateNeighbourForOutputSignal(pos, this);
+        }
     }
 
     @Override
@@ -84,7 +164,10 @@ public class ChestBlock extends MaterialBlock {
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+        BlockState rotated = state.rotate(mirror.getRotation(state.getValue(FACING)));
+        return mirror == Mirror.NONE
+                ? rotated
+                : rotated.setValue(TYPE, state.getValue(TYPE).getOpposite());
     }
 
     @Override
@@ -99,7 +182,8 @@ public class ChestBlock extends MaterialBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        Direction side = partnerSide(state);
+        return side == null ? SHAPE : HALF_SHAPES.get(side);
     }
 
     @Override
@@ -130,7 +214,8 @@ public class ChestBlock extends MaterialBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-            Containers.dropContents(level, pos, chest);
+            // Only this half: the other one keeps its items.
+            Containers.dropContents(level, pos, chest.getItems());
             Containers.dropContents(level, pos, chest.modules());
             level.updateNeighbourForOutputSignal(pos, this);
         }

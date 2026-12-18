@@ -6,6 +6,7 @@ import fr.perret.logimod.material.Material;
 import fr.perret.logimod.registry.ModBlocks;
 import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModItems;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -184,13 +185,27 @@ public final class ItemPipeGameTests {
     /** Both halves of a double chest touch the line: its items must reach the target, not the other half. */
     @GameTest(template = TEMPLATE)
     public static void doubleChestDoesNotFeedItself(GameTestHelper helper) {
+        doubleChestDoesNotFeedItself(helper, Blocks.CHEST);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void materialDoubleChestDoesNotFeedItself(GameTestHelper helper) {
+        doubleChestDoesNotFeedItself(helper, ModBlocks.CHEST);
+    }
+
+    private static void doubleChestDoesNotFeedItself(GameTestHelper helper, Block block) {
         BlockPos west = new BlockPos(1, 1, 2);
         BlockPos east = new BlockPos(2, 1, 2);
-        var chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
+        var chest = block.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
         helper.setBlock(west, chest.setValue(ChestBlock.TYPE, ChestType.LEFT));
         helper.setBlock(east, chest.setValue(ChestBlock.TYPE, ChestType.RIGHT));
         helper.assertValueEqual(
                 ChestBlock.getConnectedDirection(helper.getBlockState(west)), Direction.EAST, "double chest layout");
+        for (BlockPos half : List.of(west, east)) {
+            if (helper.getBlockEntity(half) instanceof ChestBlockEntity ours) {
+                ours.setMaterial(ResourceKey.create(Material.REGISTRY, LogiMod.id("iron")));
+            }
+        }
         Container source = helper.<BaseContainerBlockEntity>getBlockEntity(west);
         source.setItem(0, new ItemStack(Items.DIAMOND, 8));
         Container target = container(helper, TARGET, Blocks.CHEST);

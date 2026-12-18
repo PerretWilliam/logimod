@@ -1,0 +1,107 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#glass",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        4,
+        4,
+        4
+      ],
+      "to": [
+        12,
+        12,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#glass",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        5,
+        5,
+        0
+      ],
+      "to": [
+        11,
+        11,
+        4
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#glass",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#glass",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        5,
+        5,
+        12
+      ],
+      "to": [
+        11,
+        11,
+        16
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "glass": "logimod:block/fluid_pipe"
+  }
+}

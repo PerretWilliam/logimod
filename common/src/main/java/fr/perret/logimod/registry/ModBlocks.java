@@ -3,6 +3,7 @@ package fr.perret.logimod.registry;
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.chest.ChestBlock;
 import fr.perret.logimod.furnace.FurnaceBlock;
+import fr.perret.logimod.pipe.FluidPipeBlock;
 import fr.perret.logimod.pipe.ItemPipeBlock;
 import fr.perret.logimod.pipe.ItemPipeBridgeBlock;
 import java.util.function.BiConsumer;
@@ -19,6 +20,8 @@ public final class ModBlocks {
 
     public static final ItemPipeBlock ITEM_PIPE = new ItemPipeBlock(pipe());
     public static final ItemPipeBridgeBlock ITEM_PIPE_BRIDGE = new ItemPipeBridgeBlock(pipe());
+
+    public static final FluidPipeBlock FLUID_PIPE = new FluidPipeBlock(pipe());
 
     public static final FurnaceBlock FURNACE = new FurnaceBlock(BlockBehaviour.Properties.of()
             .strength(3.5F)
@@ -38,6 +41,7 @@ public final class ModBlocks {
         registry.accept(LogiMod.id("chest"), CHEST);
         registry.accept(LogiMod.id("item_pipe"), ITEM_PIPE);
         registry.accept(LogiMod.id("item_pipe_bridge"), ITEM_PIPE_BRIDGE);
+        registry.accept(LogiMod.id("fluid_pipe"), FLUID_PIPE);
         registry.accept(LogiMod.id("furnace"), FURNACE);
     }
 }

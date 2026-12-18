@@ -26,12 +26,21 @@ public final class ModCreativeTabs {
                 parameters.holders().lookup(Material.REGISTRY).ifPresent(materials -> {
                     // Smallest chest and slowest pipe first.
                     accept(output, materials, ModItems.CHEST, Material::chest, Material.Chest::slots);
-                    accept(output, materials, ModItems.ITEM_PIPE, Material::pipe, PipeSpeed::itemsPerOp);
-                    accept(output, materials, ModItems.ITEM_PIPE_BRIDGE, Material::pipe, PipeSpeed::itemsPerOp);
+                    accept(output, materials, ModItems.ITEM_PIPE, Material::pipe, PipeSpeed::amountPerOp);
+                    accept(output, materials, ModItems.ITEM_PIPE_BRIDGE, Material::pipe, PipeSpeed::amountPerOp);
+                    accept(
+                            output,
+                            materials,
+                            ModItems.FLUID_PIPE,
+                            Material::fluidPipe,
+                            speed -> 1000 - speed.intervalTicks());
                     accept(output, materials, ModItems.FURNACE, Material::furnace, furnace ->
                             (int) (furnace.speed() * 100));
-                    for (var module :
-                            List.of(ModItems.SPEED_MODULE, ModItems.EFFICIENCY_MODULE, ModItems.DUPLICATION_MODULE)) {
+                    for (var module : List.of(
+                            ModItems.SPEED_MODULE,
+                            ModItems.EFFICIENCY_MODULE,
+                            ModItems.DUPLICATION_MODULE,
+                            ModItems.LAVA_MODULE)) {
                         accept(
                                 output,
                                 materials,
@@ -39,8 +48,10 @@ public final class ModCreativeTabs {
                                 material -> Optional.ofNullable(
                                         material.furnaceModules().get(module.type())),
                                 // The strongest effect: modules of one type only differ by it.
-                                effect -> (int) (100
-                                        * (Math.max(effect.speed(), effect.fuelMultiplier()) + effect.duplication())));
+                                effect -> (int) (effect.lavaCapacity()
+                                        + 100
+                                                * (Math.max(effect.speed(), effect.fuelMultiplier())
+                                                        + effect.duplication())));
                     }
                 });
                 output.accept(ModItems.SORTING_MODULE);

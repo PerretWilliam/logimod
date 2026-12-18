@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "tag": "c:gems/diamond"
+    },
+    "C": {
+      "tag": "c:buckets/lava"
+    }
+  },
+  "pattern": [
+    " # ",
+    "#C#",
+    " # "
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:diamond"
+    },
+    "count": 1,
+    "id": "logimod:lava_module"
+  }
+}

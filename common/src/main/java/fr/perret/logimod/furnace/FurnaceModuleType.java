@@ -8,7 +8,8 @@ import net.minecraft.util.StringRepresentable;
 public enum FurnaceModuleType implements StringRepresentable {
     SPEED,
     EFFICIENCY,
-    DUPLICATION;
+    DUPLICATION,
+    LAVA;
 
     public static final Codec<FurnaceModuleType> CODEC = StringRepresentable.fromEnum(FurnaceModuleType::values);
 

@@ -25,11 +25,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.properties.ChestType;
 
 public final class ChestGameTests {
     private static final String TEMPLATE = LogiMod.MOD_ID + ":empty";
@@ -91,26 +93,30 @@ public final class ChestGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void menuShowsTheSelectedPage(GameTestHelper helper) {
+    public static void menuShowsTheRowsScrolledTo(GameTestHelper helper) {
         ChestBlockEntity chest = chest(helper, BOTTOM, "gold");
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ChestMenu menu = ChestMenu.server(0, player.getInventory(), chest);
 
-        menu.clickMenuButton(player, ChestMenu.NEXT_PAGE_BUTTON);
+        helper.assertTrue(menu.scrolls(), "nine rows need a scroll bar");
+        menu.clickMenuButton(player, 2);
         menu.getSlot(0).set(new ItemStack(Items.DIAMOND));
+        helper.assertTrue(chest.getItem(18).is(Items.DIAMOND), "first visible slot of row 2 is inventory slot 18");
 
-        helper.assertValueEqual(menu.page(), 1, "page");
-        helper.assertTrue(chest.getItem(54).is(Items.DIAMOND), "first slot of page 2 is inventory slot 54");
-        helper.assertFalse(menu.getSlot(27).isActive(), "slot past the end of the inventory is hidden");
-        menu.clickMenuButton(player, ChestMenu.NEXT_PAGE_BUTTON);
-        helper.assertValueEqual(menu.page(), 1, "page stays on the last page");
+        // The row comes from the client: it must stay inside the inventory.
+        menu.clickMenuButton(player, 1000);
+        helper.assertValueEqual(menu.scroll(), 3, "last position");
+        menu.getSlot(53).set(new ItemStack(Items.EMERALD));
+        helper.assertTrue(chest.getItem(80).is(Items.EMERALD), "last slot");
+        menu.clickMenuButton(player, -5);
+        helper.assertValueEqual(menu.scroll(), 0, "first position");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
-    public static void shiftClickFillsOtherPages(GameTestHelper helper) {
+    public static void shiftClickFillsHiddenRows(GameTestHelper helper) {
         ChestBlockEntity chest = chest(helper, BOTTOM, "gold");
-        for (int i = 0; i < ChestPages.PAGE_SIZE; i++) {
+        for (int i = 0; i < 54; i++) {
             chest.setItem(i, new ItemStack(Items.DIRT, 64));
         }
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -120,7 +126,7 @@ public final class ChestGameTests {
         int hotbarSlot = menu.slots.size() - 9;
         menu.quickMoveStack(player, hotbarSlot);
 
-        helper.assertValueEqual(chest.getItem(54).getCount(), 5, "diamonds moved to page 2");
+        helper.assertValueEqual(chest.getItem(54).getCount(), 5, "diamonds moved to the first hidden row");
         helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "hotbar emptied");
         helper.succeed();
     }
@@ -131,7 +137,7 @@ public final class ChestGameTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ChestMenu menu = ChestMenu.server(0, player.getInventory(), chest);
 
-        int firstModuleSlot = menu.pageSlots();
+        int firstModuleSlot = menu.visibleSlots();
         helper.assertTrue(menu.getSlot(firstModuleSlot).isActive(), "iron chest has one module slot");
         helper.assertFalse(menu.getSlot(firstModuleSlot + 1).isActive(), "second module slot is hidden");
         helper.assertFalse(
@@ -276,6 +282,125 @@ public final class ChestGameTests {
         var context = Item.TooltipContext.of(helper.getLevel().registryAccess());
         helper.assertValueEqual(
                 stack.getTooltipLines(context, null, TooltipFlag.NORMAL).size(), 4, "tooltip lines");
+        helper.succeed();
+    }
+
+    private static ChestBlockEntity place(GameTestHelper helper, BlockPos pos, String material) {
+        return place(helper, pos, material, false);
+    }
+
+    /** Placed like a player looking north: the chest faces south. */
+    private static ChestBlockEntity place(GameTestHelper helper, BlockPos pos, String material, boolean sneaking) {
+        ItemStack stack = new ItemStack(ModItems.CHEST);
+        stack.set(ModComponents.MATERIAL, ResourceKey.create(Material.REGISTRY, LogiMod.id(material)));
+        ModItems.CHEST.place(
+                new DirectionalPlaceContext(
+                        helper.getLevel(), helper.absolutePos(pos), Direction.NORTH, stack, Direction.UP) {
+                    @Override
+                    public boolean isSecondaryUseActive() {
+                        return sneaking;
+                    }
+                });
+        return helper.getBlockEntity(pos);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void doubleChestIsOneInventory(GameTestHelper helper) {
+        BlockPos east = BOTTOM.east();
+        ChestBlockEntity left = place(helper, BOTTOM, "iron");
+        left.setItem(3, new ItemStack(Items.DIAMOND));
+        ChestBlockEntity right = place(helper, east, "iron");
+        ChestBlockEntity gold = place(helper, BOTTOM.west(), "gold");
+
+        helper.assertTrue(left.partner() == right && right.partner() == left, "same materials join");
+        helper.assertTrue(gold.partner() == null, "other materials do not join");
+        helper.assertValueEqual(gold.getContainerSize(), 81, "gold chest slots");
+        helper.assertValueEqual(left.getContainerSize(), 108, "double chest slots");
+        helper.assertValueEqual(right.countItem(Items.DIAMOND), 1, "the contents survive joining");
+        for (int slot = 0; slot < 108; slot++) {
+            left.setItem(slot, new ItemStack(Items.STONE, slot % 64 + 1));
+        }
+        for (int slot = 0; slot < 108; slot++) {
+            helper.assertValueEqual(right.getItem(slot).getCount(), slot % 64 + 1, "slot " + slot);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void breakingAHalfKeepsTheOther(GameTestHelper helper) {
+        ChestBlockEntity left = place(helper, BOTTOM, "iron");
+        ChestBlockEntity right = place(helper, BOTTOM.east(), "iron");
+        left.getItems().set(5, new ItemStack(Items.DIAMOND, 3));
+        right.getItems().set(5, new ItemStack(Items.EMERALD, 4));
+
+        helper.getLevel().destroyBlock(helper.absolutePos(BOTTOM.east()), true);
+
+        helper.assertBlockProperty(BOTTOM, ChestBlock.TYPE, ChestType.SINGLE);
+        helper.assertValueEqual(left.getContainerSize(), 54, "slots left");
+        helper.assertValueEqual(left.countItem(Items.DIAMOND), 3, "diamonds kept");
+        helper.assertItemEntityCountIs(Items.EMERALD, BOTTOM, 3.0, 4);
+        helper.assertItemEntityNotPresent(Items.DIAMOND, BOTTOM, 3.0);
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void doubleChestSharesModules(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ChestBlockEntity left = place(helper, BOTTOM, "iron");
+        ChestBlockEntity right = place(helper, BOTTOM.east(), "iron");
+        left.modules().setItem(0, filter(player, Items.DIAMOND));
+        right.modules().setItem(0, new ItemStack(ModItems.SORTING_MODULE));
+        left.setItem(107, new ItemStack(Items.DIAMOND, 40));
+        left.setItem(60, new ItemStack(Items.DIAMOND, 40));
+
+        helper.assertFalse(
+                right.canPlaceItemThroughFace(0, new ItemStack(Items.DIRT), Direction.UP), "filter of the other half");
+        ChestMenu menu = ChestMenu.server(0, player.getInventory(), right);
+        helper.assertValueEqual(menu.moduleSlots(), 2, "module slots");
+        helper.assertValueEqual(left.getItem(0).getCount(), 64, "sorted across both halves");
+        helper.assertValueEqual(left.getItem(1).getCount(), 16, "rest of the diamonds");
+        helper.assertTrue(menu.isFor(left) && menu.isFor(right), "both lids open");
+        helper.assertValueEqual(menu.maxScroll(), 6, "twelve rows");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void menuClosesWhenTheChestGainsOrLosesAHalf(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(helper.absoluteVec(BOTTOM.getCenter()));
+        ChestBlockEntity left = place(helper, BOTTOM, "iron");
+        ChestMenu single = ChestMenu.server(0, player.getInventory(), left);
+        helper.assertTrue(single.stillValid(player), "single chest open");
+
+        place(helper, BOTTOM.east(), "iron");
+        helper.assertFalse(single.stillValid(player), "closed by the new half");
+        ChestMenu pair = ChestMenu.server(0, player.getInventory(), left);
+        helper.assertTrue(pair.stillValid(player), "double chest open");
+
+        helper.setBlock(BOTTOM.east(), Blocks.AIR);
+        helper.assertFalse(pair.stillValid(player), "closed by the lost half");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void sneakingKeepsChestsApart(GameTestHelper helper) {
+        ChestBlockEntity left = place(helper, BOTTOM, "iron");
+        ChestBlockEntity right = place(helper, BOTTOM.east(), "iron", true);
+
+        helper.assertTrue(left.partner() == null && right.partner() == null, "two single chests");
+        helper.assertValueEqual(left.getContainerSize(), 54, "slots");
+        helper.succeed();
+    }
+
+    @GameTest(template = LogiMod.MOD_ID + ":empty_wide")
+    public static void doubleChestsFitSideBySide(GameTestHelper helper) {
+        ChestBlockEntity[] chests = new ChestBlockEntity[4];
+        for (int i = 0; i < 4; i++) {
+            chests[i] = place(helper, new BlockPos(1 + i, 1, 3), "iron");
+        }
+
+        helper.assertTrue(chests[0].partner() == chests[1] && chests[1].partner() == chests[0], "first pair");
+        helper.assertTrue(chests[2].partner() == chests[3] && chests[3].partner() == chests[2], "second pair");
         helper.succeed();
     }
 }

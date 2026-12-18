@@ -31,6 +31,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
     "duplication": { "duplication": 0.2, "fuel_multiplier": 0.85 }
   },
   "pipe":    { "interval_ticks": 10, "ticks_per_block": 0.2, "items_per_op": 8 },
+  "fluid_pipe": { "interval_ticks": 20, "ticks_per_block": 0.2, "mb_per_op": 1000 },
   "craft_table": { "recipes": 3, "cooldown_ticks": 20 }
 }
 ```
@@ -48,15 +49,19 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   2. sinon, si le matériau a un champ `texture` (texture de bloc, ex. `minecraft:block/iron_block`), texture construite en jeu depuis ce bloc : chaque face y est découpée dans la disposition du coffre vanilla, bords assombris (éclaircis si le bloc est sombre), intérieur sombre. Lue dans les ressources du joueur : aucune texture vanilla n'est copiée dans le mod, et un resource pack qui change le bloc change le coffre ;
   3. sinon texture de base en niveaux de gris teintée par `color`.
 - **Four** : même principe que le coffre, rendu par BER (le nombre de fours reste faible, coût négligeable) et même ordre de recherche : `assets/<namespace>/textures/entity/furnace/<material>.png` (+ `<material>_lit.png` allumé), sinon texture construite depuis le bloc du matériau avec les ouvertures et le feu du four vanilla, sinon base teintée (`base.png` / `base_lit.png`). Format : planche 48×16, faces [avant | côté | dessus].
-- **Coffre** : format d'entité du coffre vanilla (64×64), base `entity/chest/base.png`.
+- **Coffre** : format d'entité du coffre vanilla (64×64), base `entity/chest/base.png`. Moitiés d'un coffre double : mêmes noms avec `_left` / `_right`, disposition du coffre double vanilla.
 - **Tuyaux** : modèle JSON multipart (cœur + un bras par face connectée), texture en niveaux de gris teintée par `color` (`BlockColor` / `ItemColor`), collier non teinté contre un inventaire (entrée : orange et large ; sortie : bleu et étroit). Pas de texture par matériau (il y en a des centaines dans un monde, on garde le rendu statique).
 - Résultat : 1 texture de référence par type de bloc + les textures de coffre et de four qu'on a envie de dessiner.
 
 ## 3. Contenu
 
 ### 3.1 Coffres
-- Tiers par matériau. **Pas de double coffre** (un tier de plus le remplace).
-- Au-delà de 54 slots : pagination (le menu remappe les slots visibles de la page courante côté serveur).
+- Tiers par matériau. **Coffre double** : deux coffres du même matériau posés côte à côte s'assemblent, avec les règles de pose vanilla (accroupi pour les garder séparés).
+  - Chaque moitié possède et sauvegarde ses items et ses modules ; l'interface `Container` des deux montre l'ensemble (menu, tuyaux, entonnoirs, comparateur). Casser une moitié ne lâche que son contenu.
+  - Emplacements de modules des deux moitiés additionnés, effet sur tout le coffre. Le nom d'une moitié vaut pour les deux.
+  - Deux coffres doubles peuvent se toucher.
+  - L'écran se ferme si le coffre gagne ou perd une moitié. Moitié dans un chunk déchargé : l'autre fonctionne seule.
+- Écran : 9 colonnes et 6 lignes au plus, comme le vanilla, coffre double compris. Au-delà de 54 slots, défilement (molette, barre, Page préc. / suiv.) : le menu remappe les slots visibles côté serveur.
 - Renommage à l'enclume. Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
 - Slots de modules présents dès la phase 1, modules ajoutés en phase 3. Un item par module, **sans tier** : le matériau du coffre fixe déjà le nombre d'emplacements.
   - Tri : fusionne et range les piles par identifiant d'item, à l'ouverture du coffre et quand ses modules changent (jamais pendant qu'un joueur y déplace des items).
@@ -68,7 +73,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Section `chest` du matériau : `slots` (multiple de 9) et `module_slots` (0 à 4). La taille est fixée à la pose et sauvegardée avec le coffre : un data pack qui réduit un matériau ne supprime jamais d'items.
 - Casser un coffre lâche son contenu au sol (comme le vanilla) ; l'item garde le matériau et le nom, pas l'inventaire.
 - Dureté : `hardness` du matériau (champ commun à tous les blocs). Hache et pioche accélèrent le minage, aucun outil requis.
-- Menu : un type de menu par nombre de lignes (comme le vanilla), changement de page par clic de bouton de menu (pas de paquet personnalisé), shift-clic depuis l'inventaire du joueur vers toutes les pages.
+- Menu : un type de menu par nombre de lignes (comme le vanilla) et un avec défilement ; la première ligne visible est envoyée par un clic de bouton de menu (pas de paquet personnalisé) ; shift-clic depuis l'inventaire du joueur vers toutes les lignes.
 - Recettes : huit ingrédients autour d'un coffre en bois (`c:chests/wooden`) ; netherite : un lingot de netherite et sept diamants.
 
 ### 3.2 Coffres liés
@@ -84,7 +89,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Modules : un item par type, son tier est son **matériau** (composant `logimod:material`, comme les blocs). Effets dans la section `furnace_modules` du matériau : `speed` et `fuel_multiplier` se multiplient, `duplication` s'additionne (plafond 100 %). Modules en cuivre, fer, or, diamant, netherite.
   - Vitesse / rendement : déplacent le ratio vitesse / consommation.
   - Duplication : chance de doubler le résultat des items des tags `c:ores` et `c:raw_materials` (garantie en netherite), contre plus de combustible. Les débris antiques sont dans `c:ores`, donc doublés aussi.
-  - Réservoir à lave (phase 4) : le four consomme de la lave en fluide.
+  - Réservoir à lave : le four consomme de la lave en fluide (voir 3.5).
 - Écran : les slots de modules sont dans une languette à gauche, ouverte sur la fenêtre et haute comme ses slots, découpée dans la texture vanilla (aucune texture copiée, packs de ressources respectés). Même principe pour les coffres.
 - Les slots de modules des coffres et des fours sont séparés : tag `logimod:chest_modules` pour les coffres, modules de four uniquement dans les fours.
 - Faces comme le vanilla : dessus = items à cuire, côtés = combustible, dessous = résultat. Les modules ne sont pas accessibles aux tuyaux.
@@ -106,10 +111,17 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Chunk déchargé : le réseau ne transfère pas vers une destination non chargée (pas de forceload).
 
 ### 3.5 Tuyaux de fluides
-- Unité interne : mB (1000 = 1 seau). Conversion en droplets dans l'adaptateur Fabric (× 81).
-- **Un réseau = un seul fluide.** Si un fluide incompatible (eau + lave) entre : le réseau passe à l'état obstrué (bloc d'obsidienne dans le tuyau), à casser pour nettoyer.
-- Sortie vers l'air : pose un bloc source pour 1000 mB consommés (pas de fluide infini). Sortie bloquée : le fluide reste dans le tuyau.
-- Chaudrons : remplissage / vidange (eau, lave). Alimente le module réservoir à lave des fours.
+- Un bloc `fluid_pipe`, sur la même base que les tuyaux d'items (`PipeBlock`, `PipeBlockEntity`, `PipeGraph`) : mêmes connexions, même clé, même calcul de distance. Pas de pont. Tuyaux d'items et de fluides ne se connectent pas entre eux.
+- Unité interne : mB (1000 = 1 seau). Conversion en droplets dans l'adaptateur Fabric (× 81) ; une quantité qui n'est pas un nombre entier de mB n'est pas transférée.
+- Section `fluid_pipe` du matériau : `interval_ticks`, `ticks_per_block`, `mb_per_op` (au moins 1000 : chaudrons et blocs sources ne traitent que des seaux entiers). Matériaux : cuivre, fer, or, diamant, netherite.
+- Le fluide en attente est gardé dans le tuyau d'**entrée** (au plus un envoi et un seau) ; il part vers la sortie la plus proche qui l'accepte. Sortie bloquée : il y reste. Casser ce tuyau le perd.
+- **Un réseau = un seul fluide**, celui qu'apportent ses entrées. Eau et lave : de l'obsidienne bouche le tuyau d'entrée où arrive le second fluide, et tout le réseau s'arrête jusqu'à ce qu'on casse ce tuyau (il se récupère, l'obsidienne et le fluide sont perdus). Tout autre second fluide attend dehors.
+- Aspect : tube de verre, armature de la couleur du matériau, fluide du réseau visible dedans (texture et teinte du fluide, y compris d'autres mods, interface client `FluidLook`). Le tuyau reste un modèle statique ; seul le fluide est dessiné par un BER, donc un tuyau vide ne coûte rien. Le réseau paraît encore plein 40 ticks après le dernier envoi.
+- Clé sur une face sans réservoir : l'ouvre vers le monde. Elle pose un bloc source pour 1000 mB consommés, sauf si la place est prise par un bloc plein ou une source (et pour l'eau dans le Nether).
+- Un tuyau ne prend que dans un réservoir ou un chaudron, jamais un bloc source du monde.
+- Chaudrons : remplissage / vidange par seau entier (eau, lave), via l'API du loader (interface `FluidTransfer`).
+- Module réservoir à lave du four : type `lava` de `furnace_modules`, `lava_capacity` en mB (s'additionne entre modules) et un léger bonus de `fuel_multiplier`. Le four brûle sa lave avant le combustible de son slot, 50 mB à la fois ; un seau vaut 20 000 ticks comme en vanilla. Réservoir rempli par toutes les faces, jamais vidé par un tuyau ; jauge dans l'écran du four.
+- Recettes : six ingrédients, deux verres et un seau vide pour 8 tuyaux ; module : quatre ingrédients autour d'un seau de lave.
 
 ### 3.6 Centrale
 - Accès aux inventaires du réseau de tuyaux auquel elle est connectée.
@@ -134,7 +146,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Minecraft 1.21.1, Java 21, mappings Mojang + Parchment.
 - `common` : toute la logique. Les loaders n'ont que : points d'entrée, enregistrement du registre dynamique, exposition des inventaires/fluides, menus avec données supplémentaires.
 - Différences de loader derrière `Services` (ServiceLoader du template). Une interface n'est créée que si elle a deux implémentations (une par loader).
-- Logique pure (graphe, débit, pagination) sans types Minecraft → tests JUnit.
+- Logique pure (graphe, débit, défilement) sans types Minecraft → tests JUnit.
 - Comportement en monde → GameTests (NeoForge + Fabric), lancés sans écran en CI.
 - Datagen (côté NeoForge, sortie dans `common/src/generated`) : modèles, loot tables, recettes, tags, langues `en_us` / `fr_fr`.
 - Réseau : payloads `CustomPacketPayload` vanilla.
@@ -149,7 +161,7 @@ Une phase = un livrable jouable, GameTests verts, testé en jeu, page Patchouli 
 | Phase | Contenu | Sortie |
 |---|---|---|
 | 0 | Template MultiLoader, registre dynamique `material`, un bloc de test teinté, datagen, harnais GameTest, CI | Le mod démarre sur les deux loaders, un matériau en data pack change la couleur du bloc |
-| 1 | Coffres : tiers, pagination, renommage + affichage, slots de modules vides, textures personnalisées | Les coffres remplacent le vanilla |
+| 1 | Coffres : tiers, défilement, renommage + affichage, slots de modules vides, textures personnalisées | Les coffres remplacent le vanilla |
 | 2 | Tuyaux d'items : graphe, débit, formes, outil de configuration | Réseau coffre → coffre fiable (phase la plus testée) |
 | 3 | Fours : tiers, modules vitesse / rendement / duplication ; modules de coffre : tri, filtre, compaction | Fours et coffres modulaires jouables |
 | 4 | Fluides : tuyaux, obstruction, déversement, chaudrons, module lave | Ferme à lave → four |

@@ -44,6 +44,12 @@ import org.jetbrains.annotations.Nullable;
 public class FurnaceBlockEntity extends AbstractFurnaceBlockEntity implements MaterialHolder {
     private static final String MATERIAL_TAG = "material";
     private static final String MODULES_TAG = "modules";
+    private static final String LAVA_TAG = "lava";
+
+    /** A bucket of lava burns for 20000 ticks, in the fuel slot or in the tank. */
+    private static final int BURN_PER_MB = 20;
+    /** In mB, taken from the tank at once: 5 items in a vanilla furnace. */
+    private static final int LAVA_STEP = 50;
 
     private static final int INPUT = 0;
     private static final int FUEL = 1;
@@ -56,6 +62,8 @@ public class FurnaceBlockEntity extends AbstractFurnaceBlockEntity implements Ma
     private final SimpleContainer modules = new SimpleContainer(Material.MAX_MODULE_SLOTS);
 
     private @Nullable FurnaceStats stats;
+    /** In mB. Kept when the module is removed, but then unused. */
+    private int lava;
     /** Fractions of a step not done yet. Not saved: worth less than a tick. */
     private float pendingProgress;
 
@@ -115,6 +123,27 @@ public class FurnaceBlockEntity extends AbstractFurnaceBlockEntity implements Ma
         return stats;
     }
 
+    public int lava() {
+        return lava;
+    }
+
+    public void setLava(int lava) {
+        this.lava = lava;
+        setChanged();
+    }
+
+    public int lavaCapacity() {
+        return stats().lavaCapacity();
+    }
+
+    public int lavaRoom() {
+        return Math.max(0, lavaCapacity() - lava);
+    }
+
+    private int usableLava() {
+        return lavaCapacity() > 0 ? lava : 0;
+    }
+
     /** Vanilla tick, with steps that depend on {@link #stats()}. */
     public static void cookTick(Level level, BlockPos pos, BlockState state, FurnaceBlockEntity furnace) {
         furnace.cook(level, pos, state);
@@ -134,18 +163,26 @@ public class FurnaceBlockEntity extends AbstractFurnaceBlockEntity implements Ma
 
         ItemStack input = items.get(INPUT);
         int progress = dataAccess.get(DATA_COOKING_PROGRESS);
-        if (!input.isEmpty() && (burn > 0 || !items.get(FUEL).isEmpty())) {
+        if (!input.isEmpty()
+                && (burn > 0 || usableLava() > 0 || !items.get(FUEL).isEmpty())) {
             var recipe =
                     recipes.getRecipeFor(new SingleRecipeInput(input), level).orElse(null);
             boolean canCook = recipe != null && hasRoomFor(result(recipe, level));
             if (burn <= 0 && canCook) {
                 // ponytail: vanilla saves and syncs burn times as shorts, so a modded fuel above 32767 is cut there.
-                int duration = Math.min(getBurnDuration(items.get(FUEL)), Short.MAX_VALUE);
+                int lavaUsed = Math.min(usableLava(), LAVA_STEP);
+                int duration = lavaUsed > 0
+                        ? lavaUsed * BURN_PER_MB
+                        : Math.min(getBurnDuration(items.get(FUEL)), Short.MAX_VALUE);
                 if (duration > 0) {
                     // Below 0, the last step used more than what was left: the new fuel pays for it.
                     burn = Math.max(1, (wasLit ? burn : 0) + duration);
                     dataAccess.set(DATA_LIT_DURATION, duration);
-                    consumeFuel();
+                    if (lavaUsed > 0) {
+                        lava -= lavaUsed;
+                    } else {
+                        consumeFuel();
+                    }
                     changed = true;
                 }
             }
@@ -250,7 +287,9 @@ public class FurnaceBlockEntity extends AbstractFurnaceBlockEntity implements Ma
                     case FurnaceMenu.MODULE_SLOTS -> moduleSlots();
                     case FurnaceMenu.SPEED -> Math.round(stats().speed() * 100);
                     case FurnaceMenu.FUEL -> Math.round(stats().fuelMultiplier() * 100);
-                    default -> Math.round(stats().duplication() * 100);
+                    case FurnaceMenu.DUPLICATION -> Math.round(stats().duplication() * 100);
+                    case FurnaceMenu.LAVA -> lava / FurnaceMenu.LAVA_UNIT;
+                    default -> lavaCapacity() / FurnaceMenu.LAVA_UNIT;
                 };
             }
 
@@ -293,6 +332,7 @@ public class FurnaceBlockEntity extends AbstractFurnaceBlockEntity implements Ma
         if (material != null) {
             tag.putString(MATERIAL_TAG, material.location().toString());
         }
+        tag.putInt(LAVA_TAG, lava);
         tag.put(MODULES_TAG, ContainerHelper.saveAllItems(new CompoundTag(), modules.getItems(), registries));
     }
 
@@ -301,6 +341,7 @@ public class FurnaceBlockEntity extends AbstractFurnaceBlockEntity implements Ma
         super.loadAdditional(tag, registries);
         ResourceLocation id = ResourceLocation.tryParse(tag.getString(MATERIAL_TAG));
         material = id == null ? null : ResourceKey.create(Material.REGISTRY, id);
+        lava = tag.getInt(LAVA_TAG);
         modules.getItems().clear();
         ContainerHelper.loadAllItems(tag.getCompound(MODULES_TAG), modules.getItems(), registries);
         stats = null;

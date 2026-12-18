@@ -176,4 +176,16 @@ class PipeGraphTest {
 
         assertEquals(List.of(2 * size - 1), distances(0, 0));
     }
+
+    @Test
+    void markedPipesAreListedPerNetwork() {
+        graph.put(at(0, 0, 0), new Pipe(ALL, 0, false, FAST, true));
+        pipe(1, 0, 0);
+        graph.put(at(2, 0, 0), new Pipe(ALL, 0, false, FAST, true));
+        graph.put(at(9, 0, 0), new Pipe(ALL, 0, false, FAST, true));
+        assertEquals(2, graph.marked(at(1, 0, 0)).size());
+
+        pipe(2, 0, 0);
+        assertEquals(List.of(at(0, 0, 0)), graph.marked(at(1, 0, 0)));
+    }
 }

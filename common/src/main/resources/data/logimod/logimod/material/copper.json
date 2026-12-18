@@ -21,6 +21,7 @@
       "fuel_multiplier": 1.1,
       "speed": 0.95
     },
+    "lava": {"lava_capacity": 2000},
     "speed": {
       "fuel_multiplier": 0.95,
       "speed": 1.1
@@ -29,5 +30,10 @@
       "fuel_multiplier": 0.9,
       "duplication": 0.1
     }
+  },
+  "fluid_pipe": {
+    "mb_per_op": 1000,
+    "interval_ticks": 40,
+    "ticks_per_block": 0.5
   }
 }

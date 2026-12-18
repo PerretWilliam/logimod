@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": {
+      "tag": "c:ingots/copper"
+    },
+    "B": {
+      "tag": "c:buckets/empty"
+    },
+    "G": {
+      "tag": "c:glass_blocks/colorless"
+    }
+  },
+  "pattern": [
+    "###",
+    "GBG",
+    "###"
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:copper"
+    },
+    "count": 8,
+    "id": "logimod:fluid_pipe"
+  }
+}

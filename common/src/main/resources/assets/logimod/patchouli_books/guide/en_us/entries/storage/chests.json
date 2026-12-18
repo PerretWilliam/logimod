@@ -1,7 +1,11 @@
 {
   "pages": [
     {
-      "text": "One chest per material: $(l)leather$() 27 slots, $(l)copper$() 45, $(l)iron$() 54, $(l)gold$() 81, $(l)diamond$() and $(l)obsidian$() 108, $(l)netherite$() 162. Above 54 slots, the chest has $(l)pages$(): use the arrows next to the title.$(br2)Shift-click from your inventory fills every page.",
+      "text": "One chest per material: $(l)leather$() 27 slots, $(l)copper$() 45, $(l)iron$() 54, $(l)gold$() 81, $(l)diamond$() and $(l)obsidian$() 108, $(l)netherite$() 162. Above 54 slots, $(l)scroll$() with the mouse wheel or the bar.$(br2)Shift-click from your inventory fills every row.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Double chest$(): place two chests of the same material side by side. Their slots and module slots add up. $(l)Sneak$() while placing to keep them apart.$(br2)Breaking one half only drops its own items.",
       "type": "patchouli:text"
     },
     {

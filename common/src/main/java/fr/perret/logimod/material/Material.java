@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  *   "hardness": 5.0,             // mining time of every block made of this material
  *   "blast_resistance": 1200.0,  // optional, defaults to the hardness (obsidian: 1200)
  *   "chest": {                   // optional: no section, no chest of this material
- *     "slots": 54,               // multiple of 9; above 54 the chest is paginated
+ *     "slots": 54,               // multiple of 9; above 54 the screen scrolls
  *     "module_slots": 2          // 0 to 4
  *   },
  *   "pipe": {                    // optional: no section, no pipe of this material
@@ -42,16 +42,22 @@ import org.jetbrains.annotations.Nullable;
  *     "ticks_per_block": 0.2,    // ticks added per block of distance, above 0
  *     "items_per_op": 8          // items moved by one transfer
  *   },
+ *   "fluid_pipe": {              // optional: no section, no fluid pipe of this material
+ *     "interval_ticks": 20,      // ticks between two transfers
+ *     "ticks_per_block": 0.2,    // ticks added per block of distance, above 0
+ *     "mb_per_op": 1000          // mB moved by one transfer, at least a bucket
+ *   },
  *   "furnace": {                 // optional: no section, no furnace of this material
  *     "speed": 1.5,              // cooking speed, 1 for a vanilla furnace
  *     "fuel_multiplier": 1.4,    // items cooked per fuel, 1 for a vanilla furnace
  *     "module_slots": 2          // 0 to 4
  *   },
  *   "furnace_modules": {         // optional: the furnace modules that exist in this material
- *     "speed": {                 // "speed", "efficiency" or "duplication"
+ *     "speed": {                 // "speed", "efficiency", "duplication" or "lava"
  *       "speed": 1.2,            // optional, multiplies the speed of the furnace
  *       "fuel_multiplier": 0.9,  // optional, multiplies the fuel multiplier of the furnace
- *       "duplication": 0.0       // optional, 0 to 1: chance to double the result of ores, added up
+ *       "duplication": 0.0,      // optional, 0 to 1: chance to double the result of ores, added up
+ *       "lava_capacity": 0       // optional, 0 to 64000 mB: size of the lava tank of the furnace, added up
  *     }
  *   }
  * }
@@ -66,6 +72,7 @@ public record Material(
         Optional<Float> blastResistance,
         Optional<Chest> chest,
         Optional<PipeSpeed> pipe,
+        Optional<PipeSpeed> fluidPipe,
         Optional<Furnace> furnace,
         Map<FurnaceModuleType, FurnaceStats> furnaceModules) {
     public static final int MAX_MODULE_SLOTS = 4;
@@ -84,7 +91,14 @@ public record Material(
     private static final Codec<PipeSpeed> PIPE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     ExtraCodecs.POSITIVE_INT.fieldOf("interval_ticks").forGetter(PipeSpeed::intervalTicks),
                     ExtraCodecs.POSITIVE_FLOAT.fieldOf("ticks_per_block").forGetter(PipeSpeed::ticksPerBlock),
-                    ExtraCodecs.POSITIVE_INT.fieldOf("items_per_op").forGetter(PipeSpeed::itemsPerOp))
+                    ExtraCodecs.POSITIVE_INT.fieldOf("items_per_op").forGetter(PipeSpeed::amountPerOp))
+            .apply(instance, PipeSpeed::new));
+
+    /** At least a bucket per transfer: cauldrons and blocks of fluid take nothing less. */
+    private static final Codec<PipeSpeed> FLUID_PIPE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    ExtraCodecs.POSITIVE_INT.fieldOf("interval_ticks").forGetter(PipeSpeed::intervalTicks),
+                    ExtraCodecs.POSITIVE_FLOAT.fieldOf("ticks_per_block").forGetter(PipeSpeed::ticksPerBlock),
+                    Codec.intRange(1000, 1_000_000).fieldOf("mb_per_op").forGetter(PipeSpeed::amountPerOp))
             .apply(instance, PipeSpeed::new));
 
     private static final Codec<FurnaceStats> MODULE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -94,7 +108,10 @@ public record Material(
                             .forGetter(FurnaceStats::fuelMultiplier),
                     Codec.floatRange(0.0F, 1.0F)
                             .optionalFieldOf("duplication", 0.0F)
-                            .forGetter(FurnaceStats::duplication))
+                            .forGetter(FurnaceStats::duplication),
+                    Codec.intRange(0, 64_000)
+                            .optionalFieldOf("lava_capacity", 0)
+                            .forGetter(FurnaceStats::lavaCapacity))
             .apply(instance, FurnaceStats::new));
 
     public static final Codec<Material> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -106,6 +123,7 @@ public record Material(
                             .forGetter(Material::blastResistance),
                     Chest.CODEC.optionalFieldOf("chest").forGetter(Material::chest),
                     PIPE_CODEC.optionalFieldOf("pipe").forGetter(Material::pipe),
+                    FLUID_PIPE_CODEC.optionalFieldOf("fluid_pipe").forGetter(Material::fluidPipe),
                     Furnace.CODEC.optionalFieldOf("furnace").forGetter(Material::furnace),
                     Codec.unboundedMap(FurnaceModuleType.CODEC, MODULE_CODEC)
                             .optionalFieldOf("furnace_modules", Map.of())

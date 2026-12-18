@@ -15,6 +15,8 @@ public final class ModItems {
     public static final MaterialBlockItem ITEM_PIPE = new MaterialBlockItem(ModBlocks.ITEM_PIPE, new Item.Properties());
     public static final MaterialBlockItem ITEM_PIPE_BRIDGE =
             new MaterialBlockItem(ModBlocks.ITEM_PIPE_BRIDGE, new Item.Properties());
+    public static final MaterialBlockItem FLUID_PIPE =
+            new MaterialBlockItem(ModBlocks.FLUID_PIPE, new Item.Properties());
     /** Configures pipes through its tag, like the wrenches of other mods. */
     public static final Item WRENCH = new Item(new Item.Properties().stacksTo(1));
 
@@ -22,6 +24,7 @@ public final class ModItems {
     public static final FurnaceModuleItem SPEED_MODULE = module(FurnaceModuleType.SPEED);
     public static final FurnaceModuleItem EFFICIENCY_MODULE = module(FurnaceModuleType.EFFICIENCY);
     public static final FurnaceModuleItem DUPLICATION_MODULE = module(FurnaceModuleType.DUPLICATION);
+    public static final FurnaceModuleItem LAVA_MODULE = module(FurnaceModuleType.LAVA);
 
     public static final ChestModuleItem SORTING_MODULE = new ChestModuleItem(new Item.Properties());
     public static final FilterModuleItem FILTER_MODULE = new FilterModuleItem(new Item.Properties());
@@ -42,6 +45,8 @@ public final class ModItems {
         registry.accept(LogiMod.id("speed_module"), SPEED_MODULE);
         registry.accept(LogiMod.id("efficiency_module"), EFFICIENCY_MODULE);
         registry.accept(LogiMod.id("duplication_module"), DUPLICATION_MODULE);
+        registry.accept(LogiMod.id("lava_module"), LAVA_MODULE);
+        registry.accept(LogiMod.id("fluid_pipe"), FLUID_PIPE);
         registry.accept(LogiMod.id("sorting_module"), SORTING_MODULE);
         registry.accept(LogiMod.id("filter_module"), FILTER_MODULE);
         registry.accept(LogiMod.id("compacting_module"), COMPACTING_MODULE);
