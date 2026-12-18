@@ -76,10 +76,10 @@ Appliqué par Spotless, vérifié en CI : un code non formaté fait échouer la 
 ## Git et GitHub
 
 - Branche `main` protégée : on n'y pousse jamais directement, tout passe par une PR.
-- Branches : `<type>/<description-courte>` avec le type des commits (`feat/chest-pagination`, `fix/pipe-graph-split`).
+- Branches : `<type>/<description-courte>` avec le type des commits (`feat/chest-scrolling`, `fix/pipe-graph-split`).
 - Commits : [Conventional Commits](https://www.conventionalcommits.org/) en anglais, à l'impératif, avec la fonctionnalité en scope.
   - Types : `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
-  - Exemples : `feat(chest): add pagination above 54 slots`, `fix(pipe): rebuild graph when a pipe is broken`.
+  - Exemples : `feat(chest): add scrolling above 54 slots`, `fix(pipe): rebuild graph when a pipe is broken`.
   - Un commit = un changement cohérent qui compile.
 - PR :
   - Petite et ciblée : une carte Alvéa ou une partie de carte.
@@ -90,7 +90,7 @@ Appliqué par Spotless, vérifié en CI : un code non formaté fait échouer la 
 
 ## Tests
 
-- Logique pure (graphe de tuyaux, débit, pagination) sans types Minecraft → JUnit 5 dans `common/src/test`.
+- Logique pure (graphe de tuyaux, débit, défilement) sans types Minecraft → JUnit 5 dans `common/src/test`.
 - Comportement en monde et règles anti-abus (`PLAN.md` §6) → GameTests, verts sur les deux loaders.
 - Toute correction de bug arrive avec le test qui l'aurait détecté.
 - Une phase n'est terminée qu'après test en jeu par l'utilisateur (carte « Tester en jeu » de la phase).

@@ -93,26 +93,30 @@ public final class ChestGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void menuShowsTheSelectedPage(GameTestHelper helper) {
+    public static void menuShowsTheRowsScrolledTo(GameTestHelper helper) {
         ChestBlockEntity chest = chest(helper, BOTTOM, "gold");
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ChestMenu menu = ChestMenu.server(0, player.getInventory(), chest);
 
-        menu.clickMenuButton(player, ChestMenu.NEXT_PAGE_BUTTON);
+        helper.assertTrue(menu.scrolls(), "nine rows need a scroll bar");
+        menu.clickMenuButton(player, 2);
         menu.getSlot(0).set(new ItemStack(Items.DIAMOND));
+        helper.assertTrue(chest.getItem(18).is(Items.DIAMOND), "first visible slot of row 2 is inventory slot 18");
 
-        helper.assertValueEqual(menu.page(), 1, "page");
-        helper.assertTrue(chest.getItem(54).is(Items.DIAMOND), "first slot of page 2 is inventory slot 54");
-        helper.assertFalse(menu.getSlot(27).isActive(), "slot past the end of the inventory is hidden");
-        menu.clickMenuButton(player, ChestMenu.NEXT_PAGE_BUTTON);
-        helper.assertValueEqual(menu.page(), 1, "page stays on the last page");
+        // The row comes from the client: it must stay inside the inventory.
+        menu.clickMenuButton(player, 1000);
+        helper.assertValueEqual(menu.scroll(), 3, "last position");
+        menu.getSlot(53).set(new ItemStack(Items.EMERALD));
+        helper.assertTrue(chest.getItem(80).is(Items.EMERALD), "last slot");
+        menu.clickMenuButton(player, -5);
+        helper.assertValueEqual(menu.scroll(), 0, "first position");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
-    public static void shiftClickFillsOtherPages(GameTestHelper helper) {
+    public static void shiftClickFillsHiddenRows(GameTestHelper helper) {
         ChestBlockEntity chest = chest(helper, BOTTOM, "gold");
-        for (int i = 0; i < ChestPages.pageSize(ChestPages.COLUMNS); i++) {
+        for (int i = 0; i < 54; i++) {
             chest.setItem(i, new ItemStack(Items.DIRT, 64));
         }
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -122,7 +126,7 @@ public final class ChestGameTests {
         int hotbarSlot = menu.slots.size() - 9;
         menu.quickMoveStack(player, hotbarSlot);
 
-        helper.assertValueEqual(chest.getItem(54).getCount(), 5, "diamonds moved to page 2");
+        helper.assertValueEqual(chest.getItem(54).getCount(), 5, "diamonds moved to the first hidden row");
         helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "hotbar emptied");
         helper.succeed();
     }
@@ -133,7 +137,7 @@ public final class ChestGameTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ChestMenu menu = ChestMenu.server(0, player.getInventory(), chest);
 
-        int firstModuleSlot = menu.pageSlots();
+        int firstModuleSlot = menu.visibleSlots();
         helper.assertTrue(menu.getSlot(firstModuleSlot).isActive(), "iron chest has one module slot");
         helper.assertFalse(menu.getSlot(firstModuleSlot + 1).isActive(), "second module slot is hidden");
         helper.assertFalse(
@@ -356,9 +360,7 @@ public final class ChestGameTests {
         helper.assertValueEqual(left.getItem(0).getCount(), 64, "sorted across both halves");
         helper.assertValueEqual(left.getItem(1).getCount(), 16, "rest of the diamonds");
         helper.assertTrue(menu.isFor(left) && menu.isFor(right), "both lids open");
-        helper.assertValueEqual(menu.columns(), 18, "columns");
-        helper.assertValueEqual(menu.pageCount(), 1, "pages");
-        helper.assertTrue(menu.getSlot(107).isActive(), "every slot is visible");
+        helper.assertValueEqual(menu.maxScroll(), 6, "twelve rows");
         helper.succeed();
     }
 

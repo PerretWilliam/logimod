@@ -16,27 +16,23 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Shows one page of a chest (up to 54 slots, 108 for a double chest), its module slots and the player inventory.
+ * Shows up to 6 rows of a chest, its module slots and the player inventory.
  *
- * <p>The server maps the visible slots to the current page; the client only sees the visible slots and learns the page,
- * the inventory size and the module slot count through {@link ContainerData}. Changing page is a menu button click, so
- * no custom packet is needed. The size of the grid is fixed per menu type ({@link ModMenus#chest(int, int)}), as for vanilla
- * chests, because slot positions must be known when the client creates the menu.
+ * <p>The server maps the visible slots to the rows the player scrolled to; the client only sees the visible slots and
+ * learns the first row, the inventory size and the module slot count through {@link ContainerData}. Scrolling is a menu
+ * button click whose id is the first visible row, so no custom packet is needed.
  */
 public class ChestMenu extends AbstractContainerMenu {
-    public static final int PREVIOUS_PAGE_BUTTON = 0;
-    public static final int NEXT_PAGE_BUTTON = 1;
-
     /** Both halves of a double chest bring their modules. */
     private static final int MAX_MODULE_SLOTS = 2 * Material.MAX_MODULE_SLOTS;
 
-    private static final int PAGE = 0;
+    private static final int SCROLL = 0;
     private static final int SIZE = 1;
     private static final int MODULE_SLOTS = 2;
 
-    private final int columns;
     private final int rows;
-    private final Container page;
+    private final boolean scrolls;
+    private final Container view;
     private final Container modules;
     private final ContainerData data;
     private final @Nullable ChestBlockEntity chest;
@@ -44,62 +40,61 @@ public class ChestMenu extends AbstractContainerMenu {
     private ChestMenu(
             int containerId,
             Inventory inventory,
-            int columns,
             int rows,
-            Container page,
+            boolean scrolls,
+            Container view,
             Container modules,
             ContainerData data,
             @Nullable ChestBlockEntity chest) {
-        super(ModMenus.chest(columns, rows), containerId);
-        this.columns = columns;
+        super(ModMenus.chest(rows, scrolls), containerId);
         this.rows = rows;
-        this.page = page;
+        this.scrolls = scrolls;
+        this.view = view;
         this.modules = modules;
         this.data = data;
         this.chest = chest;
-        page.startOpen(inventory.player);
+        view.startOpen(inventory.player);
 
         for (int row = 0; row < rows; row++) {
-            for (int column = 0; column < columns; column++) {
-                addSlot(new PageSlot(page, column + row * columns, 8 + column * 18, 18 + row * 18));
+            for (int column = 0; column < ChestRows.COLUMNS; column++) {
+                addSlot(new ViewSlot(view, column + row * ChestRows.COLUMNS, 8 + column * 18, 18 + row * 18));
             }
         }
         for (int i = 0; i < MAX_MODULE_SLOTS; i++) {
             addSlot(new ModuleSlot(modules, i, this::moduleSlots, stack -> stack.is(ModTags.CHEST_MODULES)));
         }
-        int inventoryX = inventoryX();
         int inventoryY = 18 + rows * 18 + 13;
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, column + row * 9 + 9, inventoryX + column * 18, inventoryY + row * 18));
+                addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, inventoryY + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, inventoryX + column * 18, inventoryY + 58));
+            addSlot(new Slot(inventory, column, 8 + column * 18, inventoryY + 58));
         }
         addDataSlots(data);
     }
 
-    public static ChestMenu client(int columns, int rows, int containerId, Inventory inventory) {
+    public static ChestMenu client(int rows, boolean scrolls, int containerId, Inventory inventory) {
         return new ChestMenu(
                 containerId,
                 inventory,
-                columns,
                 rows,
-                new SimpleContainer(rows * columns),
+                scrolls,
+                new SimpleContainer(rows * ChestRows.COLUMNS),
                 new SimpleContainer(MAX_MODULE_SLOTS),
                 new SimpleContainerData(3),
                 null);
     }
 
     public static ChestMenu server(int containerId, Inventory inventory, ChestBlockEntity chest) {
-        var page = new PageContainer(chest);
+        var view = new ChestView(chest);
         Container modules = chest.allModules();
         ContainerData data = new ContainerData() {
             @Override
             public int get(int index) {
                 return switch (index) {
-                    case PAGE -> page.page;
+                    case SCROLL -> view.scroll;
                     case SIZE -> chest.getContainerSize();
                     default -> modules.getContainerSize();
                 };
@@ -113,50 +108,54 @@ public class ChestMenu extends AbstractContainerMenu {
                 return 3;
             }
         };
-        int rows = ChestPages.rows(chest.getContainerSize(), page.columns);
-        return new ChestMenu(containerId, inventory, page.columns, rows, page, modules, data, chest);
+        int size = chest.getContainerSize();
+        return new ChestMenu(
+                containerId,
+                inventory,
+                ChestRows.visible(size),
+                ChestRows.maxScroll(size) > 0,
+                view,
+                modules,
+                data,
+                chest);
     }
 
     public boolean isFor(ChestBlockEntity chest) {
-        return page instanceof PageContainer pages && (pages.chest == chest || pages.partner == chest);
-    }
-
-    public int columns() {
-        return columns;
-    }
-
-    /** The player inventory is centered under the grid. */
-    public int inventoryX() {
-        return 8 + (columns - 9) * 9;
+        return view instanceof ChestView chestView && (chestView.chest == chest || chestView.partner == chest);
     }
 
     public int rows() {
         return rows;
     }
 
-    public int page() {
-        return data.get(PAGE);
+    /** Whether the screen has a scroll bar. */
+    public boolean scrolls() {
+        return scrolls;
     }
 
-    public int pageCount() {
-        return ChestPages.pageCount(data.get(SIZE), columns);
+    /** First visible row. */
+    public int scroll() {
+        return data.get(SCROLL);
+    }
+
+    public int maxScroll() {
+        return ChestRows.maxScroll(data.get(SIZE));
     }
 
     public int moduleSlots() {
         return data.get(MODULE_SLOTS);
     }
 
-    public int pageSlots() {
-        return rows * columns;
+    public int visibleSlots() {
+        return rows * ChestRows.COLUMNS;
     }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (!(page instanceof PageContainer pages)) {
+        if (!(view instanceof ChestView chestView)) {
             return false;
         }
-        int target = pages.page + (id == NEXT_PAGE_BUTTON ? 1 : -1);
-        pages.page = ChestPages.clampPage(target, pages.chest.getContainerSize(), columns);
+        chestView.scroll = Math.clamp(id, 0, maxScroll());
         return true;
     }
 
@@ -168,20 +167,20 @@ public class ChestMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        int playerStart = pageSlots() + MAX_MODULE_SLOTS;
+        int playerStart = visibleSlots() + MAX_MODULE_SLOTS;
         if (index < playerStart) {
             if (!moveItemStackTo(stack, playerStart, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
         } else {
             if (stack.is(ModTags.CHEST_MODULES)) {
-                moveItemStackTo(stack, pageSlots(), playerStart, false);
+                moveItemStackTo(stack, visibleSlots(), playerStart, false);
             }
             if (chest != null) {
                 insertIntoChest(stack);
             } else {
-                // Client prediction: the server inserts into every page and syncs the result.
-                moveItemStackTo(stack, 0, pageSlots(), false);
+                // Client prediction: the server inserts into every row and syncs the result.
+                moveItemStackTo(stack, 0, visibleSlots(), false);
             }
             if (stack.getCount() == original.getCount()) {
                 return ItemStack.EMPTY;
@@ -195,7 +194,7 @@ public class ChestMenu extends AbstractContainerMenu {
         return original;
     }
 
-    /** Shift-click from the player: fills existing stacks, then empty slots, on every page. */
+    /** Shift-click from the player: fills existing stacks, then empty slots, visible or not. */
     private void insertIntoChest(ItemStack stack) {
         for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) {
             boolean emptySlots = pass == 1;
@@ -223,23 +222,23 @@ public class ChestMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return page.stillValid(player);
+        return view.stillValid(player);
     }
 
     @Override
     public void removed(Player player) {
         super.removed(player);
-        page.stopOpen(player);
+        view.stopOpen(player);
     }
 
-    private class PageSlot extends Slot {
-        PageSlot(Container container, int slot, int x, int y) {
+    private class ViewSlot extends Slot {
+        ViewSlot(Container container, int slot, int x, int y) {
             super(container, slot, x, y);
         }
 
         @Override
         public boolean isActive() {
-            return ChestPages.inventorySlot(page(), getContainerSlot(), data.get(SIZE), columns) >= 0;
+            return ChestRows.inventorySlot(scroll(), getContainerSlot(), data.get(SIZE)) >= 0;
         }
 
         @Override
@@ -248,28 +247,26 @@ public class ChestMenu extends AbstractContainerMenu {
         }
     }
 
-    /** Server view of the current page of the chest: see {@link ChestPages#inventorySlot}. */
-    private static final class PageContainer implements Container {
+    /** Server view of the visible rows of the chest: see {@link ChestRows#inventorySlot}. */
+    private static final class ChestView implements Container {
         private final ChestBlockEntity chest;
         /** The other half when the menu opened. */
         private final @Nullable ChestBlockEntity partner;
 
-        private final int columns;
-        private int page;
+        private int scroll;
 
-        PageContainer(ChestBlockEntity chest) {
+        ChestView(ChestBlockEntity chest) {
             this.chest = chest;
             this.partner = chest.partner();
-            this.columns = ChestPages.columns(chest.getContainerSize(), partner != null);
         }
 
         private int slot(int visibleSlot) {
-            return ChestPages.inventorySlot(page, visibleSlot, chest.getContainerSize(), columns);
+            return ChestRows.inventorySlot(scroll, visibleSlot, chest.getContainerSize());
         }
 
         @Override
         public int getContainerSize() {
-            return ChestPages.rows(chest.getContainerSize(), columns) * columns;
+            return ChestRows.visible(chest.getContainerSize()) * ChestRows.COLUMNS;
         }
 
         @Override

@@ -59,9 +59,9 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Tiers par matériau. **Coffre double** : deux coffres du même matériau posés côte à côte s'assemblent, avec les règles de pose vanilla (accroupi pour les garder séparés).
   - Chaque moitié possède et sauvegarde ses items et ses modules ; l'interface `Container` des deux montre l'ensemble (menu, tuyaux, entonnoirs, comparateur). Casser une moitié ne lâche que son contenu.
   - Emplacements de modules des deux moitiés additionnés, effet sur tout le coffre. Le nom d'une moitié vaut pour les deux.
-  - Écran : grille de 18 colonnes (108 slots par page) au-delà de 54 slots, donc jamais plus de pages qu'un coffre simple. Deux coffres doubles peuvent se toucher.
+  - Deux coffres doubles peuvent se toucher.
   - L'écran se ferme si le coffre gagne ou perd une moitié. Moitié dans un chunk déchargé : l'autre fonctionne seule.
-- Au-delà de 54 slots : pagination (le menu remappe les slots visibles de la page courante côté serveur).
+- Écran : 9 colonnes et 6 lignes au plus, comme le vanilla, coffre double compris. Au-delà de 54 slots, défilement (molette, barre, Page préc. / suiv.) : le menu remappe les slots visibles côté serveur.
 - Renommage à l'enclume. Nom affiché sur la face avant par le BER, visible à moins de 8 blocs.
 - Slots de modules présents dès la phase 1, modules ajoutés en phase 3. Un item par module, **sans tier** : le matériau du coffre fixe déjà le nombre d'emplacements.
   - Tri : fusionne et range les piles par identifiant d'item, à l'ouverture du coffre et quand ses modules changent (jamais pendant qu'un joueur y déplace des items).
@@ -73,7 +73,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Section `chest` du matériau : `slots` (multiple de 9) et `module_slots` (0 à 4). La taille est fixée à la pose et sauvegardée avec le coffre : un data pack qui réduit un matériau ne supprime jamais d'items.
 - Casser un coffre lâche son contenu au sol (comme le vanilla) ; l'item garde le matériau et le nom, pas l'inventaire.
 - Dureté : `hardness` du matériau (champ commun à tous les blocs). Hache et pioche accélèrent le minage, aucun outil requis.
-- Menu : un type de menu par taille de grille (comme le vanilla), changement de page par clic de bouton de menu (pas de paquet personnalisé), shift-clic depuis l'inventaire du joueur vers toutes les pages.
+- Menu : un type de menu par nombre de lignes (comme le vanilla) et un avec défilement ; la première ligne visible est envoyée par un clic de bouton de menu (pas de paquet personnalisé) ; shift-clic depuis l'inventaire du joueur vers toutes les lignes.
 - Recettes : huit ingrédients autour d'un coffre en bois (`c:chests/wooden`) ; netherite : un lingot de netherite et sept diamants.
 
 ### 3.2 Coffres liés
@@ -146,7 +146,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Minecraft 1.21.1, Java 21, mappings Mojang + Parchment.
 - `common` : toute la logique. Les loaders n'ont que : points d'entrée, enregistrement du registre dynamique, exposition des inventaires/fluides, menus avec données supplémentaires.
 - Différences de loader derrière `Services` (ServiceLoader du template). Une interface n'est créée que si elle a deux implémentations (une par loader).
-- Logique pure (graphe, débit, pagination) sans types Minecraft → tests JUnit.
+- Logique pure (graphe, débit, défilement) sans types Minecraft → tests JUnit.
 - Comportement en monde → GameTests (NeoForge + Fabric), lancés sans écran en CI.
 - Datagen (côté NeoForge, sortie dans `common/src/generated`) : modèles, loot tables, recettes, tags, langues `en_us` / `fr_fr`.
 - Réseau : payloads `CustomPacketPayload` vanilla.
@@ -161,7 +161,7 @@ Une phase = un livrable jouable, GameTests verts, testé en jeu, page Patchouli 
 | Phase | Contenu | Sortie |
 |---|---|---|
 | 0 | Template MultiLoader, registre dynamique `material`, un bloc de test teinté, datagen, harnais GameTest, CI | Le mod démarre sur les deux loaders, un matériau en data pack change la couleur du bloc |
-| 1 | Coffres : tiers, pagination, renommage + affichage, slots de modules vides, textures personnalisées | Les coffres remplacent le vanilla |
+| 1 | Coffres : tiers, défilement, renommage + affichage, slots de modules vides, textures personnalisées | Les coffres remplacent le vanilla |
 | 2 | Tuyaux d'items : graphe, débit, formes, outil de configuration | Réseau coffre → coffre fiable (phase la plus testée) |
 | 3 | Fours : tiers, modules vitesse / rendement / duplication ; modules de coffre : tri, filtre, compaction | Fours et coffres modulaires jouables |
 | 4 | Fluides : tuyaux, obstruction, déversement, chaudrons, module lave | Ferme à lave → four |

@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  *   "hardness": 5.0,             // mining time of every block made of this material
  *   "blast_resistance": 1200.0,  // optional, defaults to the hardness (obsidian: 1200)
  *   "chest": {                   // optional: no section, no chest of this material
- *     "slots": 54,               // multiple of 9; above 54 the chest is paginated
+ *     "slots": 54,               // multiple of 9; above 54 the screen scrolls
  *     "module_slots": 2          // 0 to 4
  *   },
  *   "pipe": {                    // optional: no section, no pipe of this material
