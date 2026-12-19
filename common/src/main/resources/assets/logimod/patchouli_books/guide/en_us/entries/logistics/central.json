@@ -1,0 +1,42 @@
+{
+  "pages": [
+    {
+      "text": "The $(l)terminal$() shows, in one screen, the contents of every inventory connected to its $(l)item pipes$(), inputs and outputs alike.$(br2)The items stay in their chests: breaking the terminal loses nothing.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Take$(): left-click for a stack, right-click for half of it, shift-click to your inventory.$(br2)$(l)Put away$(): click the grid while holding an item (right-click: only one), or shift-click it in your inventory. Items first join the others of their kind.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Search$(): by name, or by mod with $(l)@$(). The button next to it sorts by quantity (#), name (A) or mod (@).$(br2)The list on the right picks $(l)a single chest$(): you only see that one, and put items into it.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Limit$(): the material sets how many inventories it reaches, 4 for copper, 8 for iron, 16 for gold, 32 for diamond and 64 for netherite. The nearest come first; a double chest counts as one.$(br2)Furnaces are not storage.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "The $(l)furnace monitor module$() adds a button at the top right: item being cooked, fuel, progress and result of each furnace of this mod connected to the network.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:central/iron",
+      "recipe": "logimod:central/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:central/diamond",
+      "recipe": "logimod:central/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:furnace_monitor_module",
+      "recipe": "logimod:central/netherite",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Terminal",
+  "icon": "logimod:central",
+  "category": "logimod:logistics"
+}

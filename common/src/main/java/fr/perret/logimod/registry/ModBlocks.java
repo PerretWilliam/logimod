@@ -1,6 +1,7 @@
 package fr.perret.logimod.registry;
 
 import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.central.CentralBlock;
 import fr.perret.logimod.chest.ChestBlock;
 import fr.perret.logimod.furnace.FurnaceBlock;
 import fr.perret.logimod.pipe.FluidPipeBlock;
@@ -28,6 +29,9 @@ public final class ModBlocks {
             .sound(SoundType.METAL)
             .lightLevel(state -> state.getValue(FurnaceBlock.LIT) ? 13 : 0));
 
+    public static final CentralBlock CENTRAL =
+            new CentralBlock(BlockBehaviour.Properties.of().strength(3.5F).sound(SoundType.METAL));
+
     private ModBlocks() {}
 
     private static BlockBehaviour.Properties pipe() {
@@ -43,5 +47,6 @@ public final class ModBlocks {
         registry.accept(LogiMod.id("item_pipe_bridge"), ITEM_PIPE_BRIDGE);
         registry.accept(LogiMod.id("fluid_pipe"), FLUID_PIPE);
         registry.accept(LogiMod.id("furnace"), FURNACE);
+        registry.accept(LogiMod.id("central"), CENTRAL);
     }
 }

@@ -1,6 +1,7 @@
 package fr.perret.logimod.registry;
 
 import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.central.CentralBlockEntity;
 import fr.perret.logimod.chest.ChestBlockEntity;
 import fr.perret.logimod.furnace.FurnaceBlockEntity;
 import fr.perret.logimod.pipe.FluidPipeBlockEntity;
@@ -29,6 +30,11 @@ public final class ModBlockEntities {
                     FluidPipeBlockEntity::new, ModBlocks.FLUID_PIPE)
             .build(null);
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final BlockEntityType<CentralBlockEntity> CENTRAL = BlockEntityType.Builder.of(
+                    CentralBlockEntity::new, ModBlocks.CENTRAL)
+            .build(null);
+
     private ModBlockEntities() {}
 
     public static void register(BiConsumer<ResourceLocation, BlockEntityType<?>> registry) {
@@ -36,5 +42,6 @@ public final class ModBlockEntities {
         registry.accept(LogiMod.id("item_pipe"), ITEM_PIPE);
         registry.accept(LogiMod.id("fluid_pipe"), FLUID_PIPE);
         registry.accept(LogiMod.id("furnace"), FURNACE);
+        registry.accept(LogiMod.id("central"), CENTRAL);
     }
 }

@@ -10,6 +10,8 @@ public final class ModTags {
     /** Items accepted by the module slots of chests. Furnaces take the items of their own modules. */
     public static final TagKey<Item> CHEST_MODULES = TagKey.create(Registries.ITEM, LogiMod.id("chest_modules"));
 
+    public static final TagKey<Item> CENTRAL_MODULES = TagKey.create(Registries.ITEM, LogiMod.id("central_modules"));
+
     /** Conventional tag: the wrench of any mod configures pipes. */
     public static final TagKey<Item> WRENCHES =
             TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));

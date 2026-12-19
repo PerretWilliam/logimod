@@ -1,0 +1,42 @@
+{
+  "pages": [
+    {
+      "text": "La $(l)centrale$() montre en un seul écran le contenu de tous les inventaires reliés à ses $(l)tuyaux d'items$(), entrées et sorties comprises.$(br2)Les items restent dans leurs coffres : casser la centrale ne fait rien perdre.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Prendre$() : clic gauche pour une pile, clic droit pour la moitié, majuscule + clic vers ton inventaire.$(br2)$(l)Ranger$() : clique dans la grille avec l'item en main (clic droit : un seul), ou majuscule + clic depuis ton inventaire. Les items rejoignent d'abord ceux du même type.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Chercher$() : par nom, ou par mod avec $(l)@$(). Le bouton à côté trie par quantité (#), nom (A) ou mod (@).$(br2)La liste de droite choisit $(l)un seul coffre$() : tu ne vois plus que lui, et tu ranges dedans.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Limite$() : le matériau fixe le nombre d'inventaires accessibles, 4 en cuivre, 8 en fer, 16 en or, 32 en diamant et 64 en netherite. Les plus proches passent en premier ; un coffre double compte pour un.$(br2)Les fours ne sont pas des inventaires de stockage.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Le $(l)module de suivi des fours$() ajoute un bouton en haut à droite : item en cuisson, combustible, progression et résultat de chaque four du mod relié au réseau.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:central/iron",
+      "recipe": "logimod:central/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:central/diamond",
+      "recipe": "logimod:central/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:furnace_monitor_module",
+      "recipe": "logimod:central/netherite",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Centrale",
+  "icon": "logimod:central",
+  "category": "logimod:logistics"
+}

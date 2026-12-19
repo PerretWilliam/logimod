@@ -32,6 +32,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   },
   "pipe":    { "interval_ticks": 10, "ticks_per_block": 0.2, "items_per_op": 8 },
   "fluid_pipe": { "interval_ticks": 20, "ticks_per_block": 0.2, "mb_per_op": 1000 },
+  "central": { "inventories": 8, "module_slots": 1 },
   "craft_table": { "recipes": 3, "cooldown_ticks": 20 }
 }
 ```
@@ -40,7 +41,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Chaque section est ajoutée au codec dans la phase qui l'utilise : en phase 0, seul `color` existe.
 - Toutes les valeurs d'équilibrage vivent là. Aucun fichier de config d'équilibrage. Un serveur peut tout rééquilibrer par data pack.
 - Recettes : JSON dont le résultat porte le composant `material` (générées par datagen pour nos matériaux ; un mod tiers ou un data pack ajoute la sienne).
-- **Progression obligatoire** : chaque tier (coffres, fours, modules de four, tuyaux, ponts) se fabrique à partir du précédent. Cuir (coffre seulement) → cuivre → fer → or → diamant → netherite ; obsidienne en branche depuis le diamant, netherite depuis le diamant ou l'obsidienne. Le premier tier part de l'objet vanilla (coffre en bois, four, verre, bloc ou item du module).
+- **Progression obligatoire** : chaque tier (coffres, fours, modules de four, tuyaux, ponts, centrales) se fabrique à partir du précédent. Cuir (coffre seulement) → cuivre → fer → or → diamant → netherite ; obsidienne en branche depuis le diamant, netherite depuis le diamant ou l'obsidienne. Le premier tier part de l'objet vanilla (coffre en bois, four, verre, bloc ou item du module).
 - Type de recette `logimod:crafting_tier` : une recette vanilla en forme, plus `from`, la liste des matériaux acceptés pour l'ingrédient qui est le même item que le résultat (les ingrédients vanilla ne regardent pas les composants, et ceux des loaders n'ont pas le même JSON).
 - Matériaux fournis : cuir, cuivre, fer, or, diamant, obsidienne, netherite. Résistance aux explosions : champ optionnel `blast_resistance` (par défaut la dureté) ; obsidienne et netherite à 1200 comme les blocs vanilla. Lue via `IBlockExtension` sur NeoForge et un mixin sur `ExplosionDamageCalculator` sur Fabric. Ingrédients via tags conventionnels `c:` uniquement.
 
@@ -131,10 +132,18 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Recettes : six ingrédients, deux verres et un seau vide pour 8 tuyaux ; module : quatre ingrédients autour d'un seau de lave.
 
 ### 3.6 Centrale
-- Accès aux inventaires du réseau de tuyaux auquel elle est connectée.
-- **Limite : nombre d'inventaires connectés selon son tier** (valeur dans le JSON de matériau, section `central`).
-- Recherche, tri (mod, nom, quantité), sélecteur de coffres (nom + couleur du matériau).
-- Modules : Fours (état des cuissons), Auto-craft (déclenche les tables de craft connectées).
+- Bloc `central` : écran sur le contenu des inventaires du réseau de **tuyaux d'items** auquel elle est connectée (entrées et sorties). Elle ne stocke rien : les items restent dans leurs coffres.
+- Section `central` du matériau : `inventories` (1 à 256) et `module_slots`. Cuivre 4 / 1, fer 8 / 1, or 16 / 2, diamant 32 / 2, netherite 64 / 2.
+- **Limite** : les inventaires les plus proches d'abord. Un coffre double ou une paire liée compte pour un. Au-delà, l'écran signale que d'autres sont ignorés.
+- Les fours (tous mods) ne sont pas du stockage : ni listés, ni vidés, ni remplis par la Centrale.
+- Accès par le côté que touche le tuyau, via l'API du loader (`ItemTransfer`) : filtres des coffres et inventaires d'autres mods respectés. Jamais de chunk déchargé.
+- Prendre : pile, moitié, ou vers l'inventaire du joueur. Ranger : d'abord dans les inventaires qui ont déjà l'item, puis dans les sorties, et en dernier dans ceux dont un tuyau retire les items.
+- Recherche par nom (sans accents) ou `@mod`, tri par quantité, nom ou mod : faits par le client. Pendant un shift-clic, l'ordre ne bouge pas.
+- Sélecteur : liste à droite (nom, couleur du matériau, position en infobulle). Le coffre choisi est le seul affiché, vidé et rempli.
+- Synchronisation : le serveur compte les items deux fois par seconde tant que l'écran est ouvert, et après chaque clic ; il n'envoie que les différences. Le client ne prédit rien.
+- Réseau : deux payloads (`central_update`, `central_action`), enregistrés par chaque loader et traités dans `common`.
+- Modules (tag `logimod:central_modules`, sans tier) : suivi des fours (item, combustible, progression, résultat des fours du mod, dans la même limite que les inventaires) ; auto-craft en phase 7.
+- Recettes : huit ingrédients autour de la Centrale précédente (cuivre : une perle de l'Ender) ; netherite : un lingot et sept diamants ; module : quatre lingots de fer autour d'un four.
 
 ### 3.7 Tables de craft automatisées
 - Le tuyau traverse la table. Un module « recette » (item) porte la recette assignée : on change le module, pas la table.

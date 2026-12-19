@@ -84,7 +84,7 @@ public abstract class PipeBlock extends MaterialBlock {
         return SHAPES;
     }
 
-    /** Whether this is a pipe of the same kind. */
+    /** Whether this is a pipe of the same kind, or another block that is part of its network. */
     protected abstract boolean connectsTo(Block other);
 
     /** Whether the block exposes what this pipe carries on this side. */
@@ -226,14 +226,15 @@ public abstract class PipeBlock extends MaterialBlock {
             return Optional.empty();
         }
         BlockState state = level.getBlockState(pos);
-        if (connectsTo(level.getBlockState(neighborPos).getBlock())
-                && level.getBlockEntity(neighborPos) instanceof PipeBlockEntity neighbor) {
+        if (connectsTo(level.getBlockState(neighborPos).getBlock())) {
             if (state.getValue(connection(face)) == PipeConnection.PIPE) {
                 pipe.setMode(face, FaceMode.DISABLED);
             } else {
                 // Either side may have been disabled: one click restores the connection from both.
                 pipe.setMode(face, FaceMode.OUTPUT);
-                neighbor.setMode(face.getOpposite(), FaceMode.OUTPUT);
+                if (level.getBlockEntity(neighborPos) instanceof PipeBlockEntity neighbor) {
+                    neighbor.setMode(face.getOpposite(), FaceMode.OUTPUT);
+                }
             }
         } else if (hasStorage(level, neighborPos, face.getOpposite())) {
             pipe.setMode(face, pipe.mode(face).next());

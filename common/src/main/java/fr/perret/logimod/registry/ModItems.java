@@ -36,6 +36,9 @@ public final class ModItems {
 
     public static final ChestUpgradeItem CHEST_UPGRADE = new ChestUpgradeItem(new Item.Properties());
 
+    public static final MaterialBlockItem CENTRAL = new MaterialBlockItem(ModBlocks.CENTRAL, new Item.Properties());
+    public static final ChestModuleItem FURNACE_MONITOR_MODULE = new ChestModuleItem(new Item.Properties());
+
     private ModItems() {}
 
     private static FurnaceModuleItem module(FurnaceModuleType type) {
@@ -58,5 +61,7 @@ public final class ModItems {
         registry.accept(LogiMod.id("compacting_module"), COMPACTING_MODULE);
         registry.accept(LogiMod.id("linking_tool"), LINKING_TOOL);
         registry.accept(LogiMod.id("chest_upgrade"), CHEST_UPGRADE);
+        registry.accept(LogiMod.id("central"), CENTRAL);
+        registry.accept(LogiMod.id("furnace_monitor_module"), FURNACE_MONITOR_MODULE);
     }
 }

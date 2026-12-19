@@ -54,6 +54,10 @@ import org.jetbrains.annotations.Nullable;
  *     "fuel_multiplier": 1.4,    // items cooked per fuel, 1 for a vanilla furnace
  *     "module_slots": 2          // 0 to 4
  *   },
+ *   "central": {                 // optional: no section, no terminal of this material
+ *     "inventories": 16,         // inventories it reaches, 1 to 256
+ *     "module_slots": 1          // 0 to 4
+ *   },
  *   "furnace_modules": {         // optional: the furnace modules that exist in this material
  *     "speed": {                 // "speed", "efficiency", "duplication" or "lava"
  *       "speed": 1.2,            // optional, multiplies the speed of the furnace
@@ -76,6 +80,7 @@ public record Material(
         Optional<PipeSpeed> pipe,
         Optional<PipeSpeed> fluidPipe,
         Optional<Furnace> furnace,
+        Optional<Central> central,
         Map<FurnaceModuleType, FurnaceStats> furnaceModules) {
     public static final int MAX_MODULE_SLOTS = 4;
     public static final ResourceKey<Registry<Material>> REGISTRY =
@@ -127,6 +132,7 @@ public record Material(
                     PIPE_CODEC.optionalFieldOf("pipe").forGetter(Material::pipe),
                     FLUID_PIPE_CODEC.optionalFieldOf("fluid_pipe").forGetter(Material::fluidPipe),
                     Furnace.CODEC.optionalFieldOf("furnace").forGetter(Material::furnace),
+                    Central.CODEC.optionalFieldOf("central").forGetter(Material::central),
                     Codec.unboundedMap(FurnaceModuleType.CODEC, MODULE_CODEC)
                             .optionalFieldOf("furnace_modules", Map.of())
                             .forGetter(Material::furnaceModules))
@@ -176,6 +182,15 @@ public record Material(
                 .validate(chest -> chest.slots() % 9 == 0
                         ? DataResult.success(chest)
                         : DataResult.error(() -> "Chest slots must be a multiple of 9: " + chest.slots()));
+    }
+
+    public record Central(int inventories, int moduleSlots) {
+        public static final Codec<Central> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                        Codec.intRange(1, 256).fieldOf("inventories").forGetter(Central::inventories),
+                        Codec.intRange(0, MAX_MODULE_SLOTS)
+                                .fieldOf("module_slots")
+                                .forGetter(Central::moduleSlots))
+                .apply(instance, Central::new));
     }
 
     public record Furnace(float speed, float fuelMultiplier, int moduleSlots) {

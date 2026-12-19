@@ -2,6 +2,7 @@ package fr.perret.logimod.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.central.client.CentralScreen;
 import fr.perret.logimod.chest.client.ChestRenderer;
 import fr.perret.logimod.chest.client.ChestScreen;
 import fr.perret.logimod.furnace.client.FurnaceRenderer;
@@ -34,6 +35,7 @@ public final class LogiModNeoForgeClient {
     static void onMenuScreens(RegisterMenuScreensEvent event) {
         ModMenus.CHESTS.forEach(type -> event.register(type, ChestScreen::new));
         event.register(ModMenus.FURNACE, FurnaceScreen::new);
+        event.register(ModMenus.CENTRAL, CentralScreen::new);
     }
 
     @SubscribeEvent
@@ -45,7 +47,12 @@ public final class LogiModNeoForgeClient {
 
     @SubscribeEvent
     static void onBlockColors(RegisterColorHandlersEvent.Block event) {
-        event.register(MaterialColors::block, ModBlocks.ITEM_PIPE, ModBlocks.ITEM_PIPE_BRIDGE, ModBlocks.FLUID_PIPE);
+        event.register(
+                MaterialColors::block,
+                ModBlocks.ITEM_PIPE,
+                ModBlocks.ITEM_PIPE_BRIDGE,
+                ModBlocks.FLUID_PIPE,
+                ModBlocks.CENTRAL);
     }
 
     @SubscribeEvent
@@ -55,6 +62,7 @@ public final class LogiModNeoForgeClient {
                 ModItems.ITEM_PIPE,
                 ModItems.ITEM_PIPE_BRIDGE,
                 ModItems.FLUID_PIPE,
+                ModItems.CENTRAL,
                 ModItems.CHEST_UPGRADE,
                 ModItems.SPEED_MODULE,
                 ModItems.EFFICIENCY_MODULE,
