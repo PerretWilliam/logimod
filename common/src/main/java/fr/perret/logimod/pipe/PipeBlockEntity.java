@@ -83,6 +83,7 @@ public abstract class PipeBlockEntity extends BlockEntity implements MaterialHol
                 && getBlockState().getBlock() instanceof PipeBlock block) {
             node = new PipeGraph.Pipe(
                     block.faces(getBlockState(), PipeConnection.PIPE),
+                    block.faces(getBlockState(), PipeConnection.INPUT),
                     block.faces(getBlockState(), PipeConnection.OUTPUT),
                     block.isBridge(),
                     speed(),

@@ -1,6 +1,7 @@
 package fr.perret.logimod.registry;
 
 import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.central.CentralMenu;
 import fr.perret.logimod.chest.ChestMenu;
 import fr.perret.logimod.chest.ChestRows;
 import fr.perret.logimod.furnace.FurnaceMenu;
@@ -28,6 +29,8 @@ public final class ModMenus {
 
     public static final MenuType<FurnaceMenu> FURNACE = new MenuType<>(FurnaceMenu::client, FeatureFlags.VANILLA_SET);
 
+    public static final MenuType<CentralMenu> CENTRAL = new MenuType<>(CentralMenu::client, FeatureFlags.VANILLA_SET);
+
     private ModMenus() {}
 
     public static MenuType<ChestMenu> chest(int rows, boolean scrolls) {
@@ -40,5 +43,6 @@ public final class ModMenus {
         }
         registry.accept(LogiMod.id("scrolling_chest"), chest(ChestRows.MAX_VISIBLE, true));
         registry.accept(LogiMod.id("furnace"), FURNACE);
+        registry.accept(LogiMod.id("central"), CENTRAL);
     }
 }

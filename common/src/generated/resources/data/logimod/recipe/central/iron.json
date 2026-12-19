@@ -1,0 +1,26 @@
+{
+  "type": "logimod:crafting_tier",
+  "from": [
+    "logimod:copper"
+  ],
+  "key": {
+    "#": {
+      "tag": "c:ingots/iron"
+    },
+    "P": {
+      "item": "logimod:central"
+    }
+  },
+  "pattern": [
+    "###",
+    "#P#",
+    "###"
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:iron"
+    },
+    "count": 1,
+    "id": "logimod:central"
+  }
+}

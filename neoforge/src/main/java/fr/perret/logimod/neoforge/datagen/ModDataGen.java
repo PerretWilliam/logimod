@@ -158,6 +158,29 @@ public final class ModDataGen {
                                 Map.entry("message.logimod.fluid_pipe.spill", "Open: pours fluid into the world"),
                                 Map.entry("item.logimod.wrench", "Wrench"),
                                 Map.entry("item.logimod.linking_tool", "Linking Tool"),
+                                Map.entry("block.logimod.central", "Terminal"),
+                                Map.entry("block.logimod.central.material", "%s Terminal"),
+                                Map.entry("item.logimod.furnace_monitor_module", "Furnace Monitor Module"),
+                                Map.entry(
+                                        "item.logimod.furnace_monitor_module.description",
+                                        "For a terminal: shows what the connected furnaces are cooking"),
+                                Map.entry("tooltip.logimod.central.inventories", "Inventories reached: %s"),
+                                Map.entry("tooltip.logimod.central.count", "Quantity: %s"),
+                                Map.entry("tooltip.logimod.central.position", "At %s, %s, %s"),
+                                Map.entry(
+                                        "tooltip.logimod.central.full", "Limit reached: other inventories are ignored"),
+                                Map.entry("tooltip.logimod.central.progress", "Progress: %s%%"),
+                                Map.entry("tooltip.logimod.central.burn", "Fuel left: %s%%"),
+                                Map.entry("screen.logimod.central.search", "Search, @mod"),
+                                Map.entry("screen.logimod.central.network", "Network: %s/%s"),
+                                Map.entry("screen.logimod.central.all", "Everything"),
+                                Map.entry("screen.logimod.central.empty", "No inventory connected"),
+                                Map.entry("screen.logimod.central.no_furnace", "No furnace connected"),
+                                Map.entry("screen.logimod.central.furnaces", "Show the furnaces"),
+                                Map.entry("screen.logimod.central.items", "Show the items"),
+                                Map.entry("screen.logimod.central.sort.count", "Sorted by quantity"),
+                                Map.entry("screen.logimod.central.sort.name", "Sorted by name"),
+                                Map.entry("screen.logimod.central.sort.mod", "Sorted by mod"),
                                 Map.entry("item.logimod.chest_upgrade", "Chest Upgrade"),
                                 Map.entry("item.logimod.chest_upgrade.material", "%s Chest Upgrade"),
                                 Map.entry("item.logimod.chest_upgrade.from", "Upgrades: %s"),
@@ -258,6 +281,30 @@ public final class ModDataGen {
                                         "message.logimod.fluid_pipe.spill", "Ouvert : déverse le fluide dans le monde"),
                                 Map.entry("item.logimod.wrench", "Clé de réglage"),
                                 Map.entry("item.logimod.linking_tool", "Outil de liaison"),
+                                Map.entry("block.logimod.central", "Centrale"),
+                                Map.entry("block.logimod.central.material", "Centrale en %s"),
+                                Map.entry("item.logimod.furnace_monitor_module", "Module de suivi des fours"),
+                                Map.entry(
+                                        "item.logimod.furnace_monitor_module.description",
+                                        "Pour une centrale : montre les cuissons des fours connectés"),
+                                Map.entry("tooltip.logimod.central.inventories", "Inventaires accessibles : %s"),
+                                Map.entry("tooltip.logimod.central.count", "Quantité : %s"),
+                                Map.entry("tooltip.logimod.central.position", "En %s, %s, %s"),
+                                Map.entry(
+                                        "tooltip.logimod.central.full",
+                                        "Limite atteinte : d'autres inventaires sont ignorés"),
+                                Map.entry("tooltip.logimod.central.progress", "Cuisson : %s %%"),
+                                Map.entry("tooltip.logimod.central.burn", "Combustible restant : %s %%"),
+                                Map.entry("screen.logimod.central.search", "Rechercher, @mod"),
+                                Map.entry("screen.logimod.central.network", "Réseau : %s/%s"),
+                                Map.entry("screen.logimod.central.all", "Tout"),
+                                Map.entry("screen.logimod.central.empty", "Aucun inventaire connecté"),
+                                Map.entry("screen.logimod.central.no_furnace", "Aucun four connecté"),
+                                Map.entry("screen.logimod.central.furnaces", "Voir les fours"),
+                                Map.entry("screen.logimod.central.items", "Voir les items"),
+                                Map.entry("screen.logimod.central.sort.count", "Trié par quantité"),
+                                Map.entry("screen.logimod.central.sort.name", "Trié par nom"),
+                                Map.entry("screen.logimod.central.sort.mod", "Trié par mod"),
                                 Map.entry("item.logimod.chest_upgrade", "Amélioration de coffre"),
                                 Map.entry("item.logimod.chest_upgrade.material", "Amélioration de coffre en %s"),
                                 Map.entry("item.logimod.chest_upgrade.from", "Améliore : %s"),
@@ -352,9 +399,32 @@ public final class ModDataGen {
                 module(module, "module");
             }
             module("chest_upgrade", "module");
-            for (String module : List.of("sorting_module", "filter_module", "compacting_module")) {
+            central();
+            for (String module :
+                    List.of("sorting_module", "filter_module", "compacting_module", "furnace_monitor_module")) {
                 module(module, "chest_module");
             }
+        }
+
+        /** A tinted cube, with a screen over its front. */
+        private void central() {
+            var model = models().withExistingParent("central", mcLoc("block/block"))
+                    .renderType("cutout")
+                    .texture("particle", modLoc("block/central"))
+                    .texture("side", modLoc("block/central"))
+                    .texture("screen", modLoc("block/central_screen"))
+                    .element()
+                    .allFaces((face, builder) ->
+                            builder.texture("#side").cullface(face).tintindex(0))
+                    .end()
+                    .element()
+                    .face(Direction.NORTH)
+                    .texture("#screen")
+                    .cullface(Direction.NORTH)
+                    .end()
+                    .end();
+            horizontalBlock(ModBlocks.CENTRAL, model);
+            simpleBlockItem(ModBlocks.CENTRAL, model);
         }
 
         private void module(String name, String frame) {
@@ -529,7 +599,8 @@ public final class ModDataGen {
                     ModBlocks.ITEM_PIPE,
                     ModBlocks.ITEM_PIPE_BRIDGE,
                     ModBlocks.FLUID_PIPE,
-                    ModBlocks.FURNACE);
+                    ModBlocks.FURNACE,
+                    ModBlocks.CENTRAL);
         }
     }
 
@@ -570,7 +641,7 @@ public final class ModDataGen {
         }
 
         private static RecipeCategory category(Item item) {
-            if (item == ModItems.CHEST || item == ModItems.FURNACE) {
+            if (item == ModItems.CHEST || item == ModItems.FURNACE || item == ModItems.CENTRAL) {
                 return RecipeCategory.DECORATIONS;
             }
             return item instanceof BlockItem ? RecipeCategory.REDSTONE : RecipeCategory.MISC;
@@ -670,6 +741,9 @@ public final class ModDataGen {
             chestUpgrade(output, "netherite", Tags.Items.GEMS_DIAMOND, "#N#");
             ring(output, ModItems.FURNACE, FURNACE_INGREDIENTS, Ingredient.of(Tags.Items.PLAYER_WORKSTATIONS_FURNACES));
 
+            ring(output, ModItems.CENTRAL, PIPE_INGREDIENTS, Ingredient.of(Tags.Items.ENDER_PEARLS));
+            chestModule(output, ModItems.FURNACE_MONITOR_MODULE, Items.FURNACE);
+
             cross(output, ModItems.SPEED_MODULE, 1, Ingredient.of(Tags.Items.STORAGE_BLOCKS_REDSTONE));
             cross(output, ModItems.EFFICIENCY_MODULE, 1, Ingredient.of(Tags.Items.RODS_BLAZE));
             cross(output, ModItems.DUPLICATION_MODULE, 1, Ingredient.of(Tags.Items.STORAGE_BLOCKS_EMERALD));
@@ -740,7 +814,8 @@ public final class ModDataGen {
                             ModBlocks.ITEM_PIPE,
                             ModBlocks.ITEM_PIPE_BRIDGE,
                             ModBlocks.FLUID_PIPE,
-                            ModBlocks.FURNACE);
+                            ModBlocks.FURNACE,
+                            ModBlocks.CENTRAL);
         }
     }
 
@@ -756,6 +831,7 @@ public final class ModDataGen {
         @Override
         protected void addTags(HolderLookup.Provider registries) {
             tag(ModTags.CHEST_MODULES).add(ModItems.SORTING_MODULE, ModItems.FILTER_MODULE, ModItems.COMPACTING_MODULE);
+            tag(ModTags.CENTRAL_MODULES).add(ModItems.FURNACE_MONITOR_MODULE);
             tag(ModTags.WRENCHES).add(ModItems.WRENCH);
         }
     }

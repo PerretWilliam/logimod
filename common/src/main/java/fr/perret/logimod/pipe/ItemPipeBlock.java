@@ -1,6 +1,7 @@
 package fr.perret.logimod.pipe;
 
 import com.mojang.serialization.MapCodec;
+import fr.perret.logimod.central.CentralBlock;
 import fr.perret.logimod.platform.ItemTransfer;
 import fr.perret.logimod.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -30,7 +31,7 @@ public class ItemPipeBlock extends PipeBlock {
 
     @Override
     protected boolean connectsTo(Block other) {
-        return other instanceof ItemPipeBlock;
+        return other instanceof ItemPipeBlock || other instanceof CentralBlock && !isBridge();
     }
 
     @Override

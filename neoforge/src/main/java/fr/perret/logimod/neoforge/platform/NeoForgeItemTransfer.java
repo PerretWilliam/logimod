@@ -1,6 +1,7 @@
 package fr.perret.logimod.neoforge.platform;
 
 import fr.perret.logimod.platform.ItemTransfer;
+import java.util.function.ObjLongConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -50,5 +51,39 @@ public final class NeoForgeItemTransfer implements ItemTransfer {
             }
         }
         return moved;
+    }
+
+    @Override
+    public void forEachStack(ServerLevel level, BlockPos pos, Direction side, ObjLongConsumer<ItemStack> consumer) {
+        IItemHandler inventory = find(level, pos, side);
+        int slots = inventory == null ? 0 : inventory.getSlots();
+        for (int slot = 0; slot < slots; slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (!stack.isEmpty()) {
+                consumer.accept(stack, stack.getCount());
+            }
+        }
+    }
+
+    @Override
+    public int extract(ServerLevel level, BlockPos pos, Direction side, ItemStack item, int maxItems) {
+        IItemHandler inventory = find(level, pos, side);
+        int slots = inventory == null ? 0 : inventory.getSlots();
+        int taken = 0;
+        for (int slot = 0; slot < slots && taken < maxItems; slot++) {
+            if (ItemStack.isSameItemSameComponents(inventory.getStackInSlot(slot), item)) {
+                taken += inventory.extractItem(slot, maxItems - taken, false).getCount();
+            }
+        }
+        return taken;
+    }
+
+    @Override
+    public int insert(ServerLevel level, BlockPos pos, Direction side, ItemStack stack) {
+        int count = stack.getCount();
+        // Returns the whole stack if there is no inventory.
+        return count
+                - ItemHandlerHelper.insertItemStacked(find(level, pos, side), stack, false)
+                        .getCount();
     }
 }

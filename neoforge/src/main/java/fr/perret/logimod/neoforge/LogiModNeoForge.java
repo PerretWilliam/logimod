@@ -1,6 +1,7 @@
 package fr.perret.logimod.neoforge;
 
 import fr.perret.logimod.LogiMod;
+import fr.perret.logimod.central.CentralGameTests;
 import fr.perret.logimod.chest.ChestGameTests;
 import fr.perret.logimod.furnace.FurnaceGameTests;
 import fr.perret.logimod.material.Material;
@@ -8,6 +9,8 @@ import fr.perret.logimod.material.MaterialGameTests;
 import fr.perret.logimod.neoforge.datagen.ModDataGen;
 import fr.perret.logimod.neoforge.gametest.CommonGameTests;
 import fr.perret.logimod.neoforge.platform.LavaTankHandler;
+import fr.perret.logimod.network.CentralActionPayload;
+import fr.perret.logimod.network.CentralUpdatePayload;
 import fr.perret.logimod.pipe.FluidPipeGameTests;
 import fr.perret.logimod.pipe.ItemPipeGameTests;
 import fr.perret.logimod.registry.ModBlockEntities;
@@ -25,6 +28,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -44,12 +48,24 @@ public final class LogiModNeoForge {
                     ModBlockEntities.FURNACE,
                     (furnace, side) -> new LavaTankHandler(furnace));
         });
+        modBus.addListener(
+                RegisterPayloadHandlersEvent.class,
+                event -> event.registrar("1")
+                        .playToClient(
+                                CentralUpdatePayload.TYPE,
+                                CentralUpdatePayload.STREAM_CODEC,
+                                (payload, context) -> payload.handle(context.player()))
+                        .playToServer(
+                                CentralActionPayload.TYPE,
+                                CentralActionPayload.STREAM_CODEC,
+                                (payload, context) -> payload.handle(context.player())));
         modBus.addListener(RegisterGameTestsEvent.class, event -> {
             CommonGameTests.register(MaterialGameTests.class);
             CommonGameTests.register(ChestGameTests.class);
             CommonGameTests.register(ItemPipeGameTests.class);
             CommonGameTests.register(FluidPipeGameTests.class);
             CommonGameTests.register(FurnaceGameTests.class);
+            CommonGameTests.register(CentralGameTests.class);
         });
         modBus.addListener(GatherDataEvent.class, ModDataGen::gather);
     }
