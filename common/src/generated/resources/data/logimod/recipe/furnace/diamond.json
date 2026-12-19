@@ -1,17 +1,19 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "type": "logimod:crafting_tier",
+  "from": [
+    "logimod:gold"
+  ],
   "key": {
     "#": {
       "tag": "c:gems/diamond"
     },
-    "F": {
-      "tag": "c:player_workstations/furnaces"
+    "P": {
+      "item": "logimod:furnace"
     }
   },
   "pattern": [
     "###",
-    "#F#",
+    "#P#",
     "###"
   ],
   "result": {

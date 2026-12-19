@@ -602,4 +602,70 @@ public final class ChestGameTests {
         helper.assertFalse(menu.stillValid(player), "its slots are no longer those of the chest");
         helper.succeed();
     }
+
+    private static ItemStack upgrade(GameTestHelper helper, String material, int count, ChestBlockEntity chest) {
+        ItemStack stack = new ItemStack(ModItems.CHEST_UPGRADE, count);
+        stack.set(ModComponents.MATERIAL, ResourceKey.create(Material.REGISTRY, LogiMod.id(material)));
+        return use(helper, stack, chest);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void upgradeKeepsTheContents(GameTestHelper helper) {
+        ChestBlockEntity chest = chest(helper, BOTTOM, "iron");
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(helper.absoluteVec(BOTTOM.getCenter()));
+        chest.setItem(53, new ItemStack(Items.DIAMOND, 5));
+        chest.modules().setItem(0, new ItemStack(ModItems.FILTER_MODULE));
+        ChestMenu menu = ChestMenu.server(0, player.getInventory(), chest);
+
+        helper.assertValueEqual(upgrade(helper, "diamond", 1, chest).getCount(), 1, "a tier cannot be skipped");
+        helper.assertValueEqual(chest.getContainerSize(), 54, "still iron");
+        helper.assertTrue(upgrade(helper, "gold", 1, chest).isEmpty(), "upgrade used up");
+        helper.assertValueEqual(chest.getContainerSize(), 81, "gold chest slots");
+        helper.assertValueEqual(chest.modules().getContainerSize(), 2, "gold chest module slots");
+        helper.assertValueEqual(chest.getItem(53).getCount(), 5, "diamonds in their slot");
+        helper.assertTrue(chest.modules().getItem(0).is(ModItems.FILTER_MODULE), "module kept");
+        helper.assertFalse(menu.stillValid(player), "open menus close");
+
+        var registries = helper.getLevel().registryAccess();
+        chest.loadWithComponents(chest.saveWithFullMetadata(registries), registries);
+        helper.assertValueEqual(chest.getContainerSize(), 81, "size after loading");
+        helper.assertValueEqual(chest.countItem(Items.DIAMOND), 5, "diamonds after loading");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void doubleChestNeedsTwoUpgrades(GameTestHelper helper) {
+        ChestBlockEntity left = place(helper, BOTTOM, "iron");
+        ChestBlockEntity right = place(helper, BOTTOM.east(), "iron");
+        for (int slot = 0; slot < 108; slot++) {
+            left.setItem(slot, new ItemStack(Items.STONE, slot % 64 + 1));
+        }
+        int stones = left.countItem(Items.STONE);
+
+        helper.assertValueEqual(upgrade(helper, "gold", 1, left).getCount(), 1, "one is not enough");
+        helper.assertValueEqual(left.getContainerSize(), 108, "still iron");
+        helper.assertValueEqual(upgrade(helper, "gold", 3, right).getCount(), 1, "two used up");
+        helper.assertTrue(left.partner() == right && right.partner() == left, "still a double chest");
+        helper.assertValueEqual(left.getContainerSize(), 162, "double gold chest slots");
+        helper.assertValueEqual(right.countItem(Items.STONE), stones, "stones kept");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void linkedChestsAreUpgradedTogether(GameTestHelper helper) {
+        ChestBlockEntity[] chests = linkedPair(helper);
+
+        helper.assertValueEqual(upgrade(helper, "gold", 1, chests[0]).getCount(), 1, "one per chest");
+        helper.assertTrue(upgrade(helper, "gold", 2, chests[0]).isEmpty(), "two used up");
+        for (ChestBlockEntity chest : chests) {
+            helper.assertTrue(chest.isLinked(), "still linked");
+            helper.assertValueEqual(chest.getContainerSize(), 81, "gold chest slots");
+            helper.assertValueEqual(chest.getItem(53).getCount(), 5, "diamonds");
+            helper.assertTrue(chest.modules().getItem(0).is(ModItems.FILTER_MODULE), "module");
+        }
+        chests[0].setItem(80, new ItemStack(Items.DIAMOND));
+        helper.assertValueEqual(chests[1].countItem(Items.DIAMOND), 6, "contents still shared");
+        helper.succeed();
+    }
 }

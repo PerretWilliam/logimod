@@ -23,7 +23,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   "texture": "minecraft:block/iron_block",
   "hardness": 5.0,
   "blast_resistance": 5.0,
-  "chest":   { "slots": 54, "module_slots": 2 },
+  "chest":   { "slots": 54, "module_slots": 2, "upgrades_from": ["logimod:copper"] },
   "furnace": { "speed": 1.5, "fuel_multiplier": 1.4, "module_slots": 2 },
   "furnace_modules": {
     "speed":       { "speed": 1.2, "fuel_multiplier": 0.9 },
@@ -39,7 +39,9 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Une section absente = le matériau n'existe pas pour ce type (ex. cuir : `chest` seulement).
 - Chaque section est ajoutée au codec dans la phase qui l'utilise : en phase 0, seul `color` existe.
 - Toutes les valeurs d'équilibrage vivent là. Aucun fichier de config d'équilibrage. Un serveur peut tout rééquilibrer par data pack.
-- Recettes : JSON vanilla dont le résultat porte le composant `material` (générées par datagen pour nos matériaux ; un mod tiers ou un data pack ajoute la sienne).
+- Recettes : JSON dont le résultat porte le composant `material` (générées par datagen pour nos matériaux ; un mod tiers ou un data pack ajoute la sienne).
+- **Progression obligatoire** : chaque tier (coffres, fours, modules de four, tuyaux, ponts) se fabrique à partir du précédent. Cuir (coffre seulement) → cuivre → fer → or → diamant → netherite ; obsidienne en branche depuis le diamant, netherite depuis le diamant ou l'obsidienne. Le premier tier part de l'objet vanilla (coffre en bois, four, verre, bloc ou item du module).
+- Type de recette `logimod:crafting_tier` : une recette vanilla en forme, plus `from`, la liste des matériaux acceptés pour l'ingrédient qui est le même item que le résultat (les ingrédients vanilla ne regardent pas les composants, et ceux des loaders n'ont pas le même JSON).
 - Matériaux fournis : cuir, cuivre, fer, or, diamant, obsidienne, netherite. Résistance aux explosions : champ optionnel `blast_resistance` (par défaut la dureté) ; obsidienne et netherite à 1200 comme les blocs vanilla. Lue via `IBlockExtension` sur NeoForge et un mixin sur `ExplosionDamageCalculator` sur Fabric. Ingrédients via tags conventionnels `c:` uniquement.
 
 ### Rendu et textures
@@ -68,6 +70,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   - Filtre : liste de 18 items au plus, seuls acceptés depuis les tuyaux et entonnoirs ; le joueur dépose ce qu'il veut. Réglé comme un sac (clic droit sur le module avec un item), donc sans écran. Filtre vide = sans effet ; plusieurs filtres s'additionnent.
   - Compaction : recettes 3×3, sinon 2×2, dont le résultat unique redonne exactement les mêmes items. Lancée 10 ticks après un changement du contenu. Les items renommés ou modifiés sont ignorés.
   - Recettes : quatre lingots de fer autour d'un comparateur (tri), d'un entonnoir (filtre) ou d'un piston (compaction).
+- **Amélioration d'un coffre posé** (`chest_upgrade`, un item dont le tier est le matériau) : accroupi + clic droit. Contenu, modules, nom et lien conservés ; la taille ne diminue jamais. Une amélioration par coffre : deux pour un double, et autant pour les coffres liés, améliorés ensemble puisqu'ils partagent le contenu. Impossible de sauter un tier : le champ `upgrades_from` de la section `chest` liste les matériaux de départ. Recette : celle du coffre, avec des planches à la place du tier précédent.
 - L'infobulle des coffres et des fours donne les valeurs de leur matériau.
 - Inventaire exposé en `WorldlyContainer` : compatible hoppers et mods tiers sans code spécifique.
 - Section `chest` du matériau : `slots` (multiple de 9) et `module_slots` (0 à 4). La taille est fixée à la pose et sauvegardée avec le coffre : un data pack qui réduit un matériau ne supprime jamais d'items.
@@ -97,7 +100,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Écran : les slots de modules sont dans une languette à gauche, ouverte sur la fenêtre et haute comme ses slots, découpée dans la texture vanilla (aucune texture copiée, packs de ressources respectés). Même principe pour les coffres.
 - Les slots de modules des coffres et des fours sont séparés : tag `logimod:chest_modules` pour les coffres, modules de four uniquement dans les fours.
 - Faces comme le vanilla : dessus = items à cuire, côtés = combustible, dessous = résultat. Les modules ne sont pas accessibles aux tuyaux.
-- Recettes : huit ingrédients autour d'un four (`c:player_workstations/furnaces`) ; modules : quatre ingrédients autour d'un bloc de redstone (vitesse), d'un bâton de blaze (rendement) ou d'un bloc d'émeraude (duplication) ; netherite : un lingot, le reste en diamants.
+- Recettes : huit ingrédients autour du four précédent (cuivre : `c:player_workstations/furnaces`) ; modules : quatre ingrédients autour du module précédent (cuivre : autour d'un bloc de redstone (vitesse), d'un bâton de blaze (rendement) ou d'un bloc d'émeraude (duplication)) ; netherite : un lingot, le reste en diamants.
 - Utilise le type de recette `smelting` vanilla et le livre de recettes du four : compatible avec les recettes des autres mods. L'infobulle de la flèche donne vitesse et rendement, modules compris.
 
 ### 3.4 Tuyaux d'items
@@ -110,7 +113,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Formes : un seul bloc tuyau, droit ou coudé selon ses voisins. Le **pont** (`item_pipe_bridge`) est un bloc à part, placé au croisement : un item entré par une face ressort par la face opposée, les axes ne se mélangent pas. Il compte comme 2 blocs de distance et ne se connecte qu'à des tuyaux.
 - Connexions automatiques, entre tous les matériaux. Face contre un inventaire : **sortie** par défaut (dépose dans l'inventaire). La clé (`logimod:wrench`, ou tout item du tag `c:tools/wrench`) fait défiler sortie / entrée / désactivée ; entre deux tuyaux, elle coupe ou rétablit la connexion.
 - Un inventaire n'est jamais sa propre destination (tuyau longeant un coffre, double coffre vanilla).
-- Matériaux ayant des tuyaux : cuivre, fer, or, diamant, netherite. Recettes : six ingrédients et trois verres pour 8 tuyaux, quatre ingrédients et un verre pour 4 ponts ; netherite : un lingot, le reste en diamants.
+- Matériaux ayant des tuyaux : cuivre, fer, or, diamant, netherite. Recettes : six ingrédients et trois tuyaux du tier précédent pour 8 tuyaux, quatre ingrédients et un pont du tier précédent pour 4 ponts (cuivre : du verre à la place) ; netherite : un lingot, le reste en diamants.
 - Inventaires d'autres mods atteints via l'API du loader (capability NeoForge, Transfer API Fabric) derrière l'interface `ItemTransfer` de `common`. Nos coffres exposent la capability sur NeoForge (Fabric le fait pour tout `Container`).
 - Chunk déchargé : le réseau ne transfère pas vers une destination non chargée (pas de forceload).
 

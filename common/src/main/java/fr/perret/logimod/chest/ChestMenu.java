@@ -253,7 +253,7 @@ public class ChestMenu extends AbstractContainerMenu {
         /** The other half when the menu opened. */
         private final @Nullable ChestBlockEntity partner;
 
-        /** Replaced when the chest is linked. */
+        /** Replaced when the chest is linked or upgraded. */
         private final Container modules;
 
         private int scroll;
@@ -319,7 +319,7 @@ public class ChestMenu extends AbstractContainerMenu {
             chest.setChanged();
         }
 
-        /** Closes when the chest gains or loses a half, or is linked: its slots are no longer the ones of this menu. */
+        /** Closes when the chest gains or loses a half, is linked or upgraded: its slots are no longer the ones of this menu. */
         @Override
         public boolean stillValid(Player player) {
             return chest.partner() == partner && chest.modules() == modules && chest.stillValid(player);

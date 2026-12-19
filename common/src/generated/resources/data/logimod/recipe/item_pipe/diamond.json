@@ -1,17 +1,20 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "logimod:crafting_tier",
   "category": "redstone",
+  "from": [
+    "logimod:gold"
+  ],
   "key": {
     "#": {
       "tag": "c:gems/diamond"
     },
-    "G": {
-      "tag": "c:glass_blocks/colorless"
+    "P": {
+      "item": "logimod:item_pipe"
     }
   },
   "pattern": [
     "###",
-    "GGG",
+    "PPP",
     "###"
   ],
   "result": {

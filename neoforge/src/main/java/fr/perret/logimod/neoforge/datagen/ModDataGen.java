@@ -2,6 +2,7 @@ package fr.perret.logimod.neoforge.datagen;
 
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.material.Material;
+import fr.perret.logimod.material.TierRecipe;
 import fr.perret.logimod.pipe.FluidPipeBlock;
 import fr.perret.logimod.pipe.ItemPipeBlock;
 import fr.perret.logimod.pipe.PipeBlock;
@@ -15,9 +16,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.LootTableProvider;
@@ -27,12 +32,18 @@ import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.tags.ItemTagsProvider;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -41,6 +52,7 @@ import net.neoforged.neoforge.client.model.generators.ModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.common.data.LanguageProvider;
@@ -48,7 +60,7 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 /** Generates every asset and data file except materials and Patchouli pages. Run with {@code :neoforge:runData}. */
 public final class ModDataGen {
-    /** Chest recipes: eight of the ingredient around a wooden chest, except netherite. */
+    /** Chest recipes: eight of the ingredient around the previous tier (leather: a wooden chest), except netherite. */
     private static final Map<String, TagKey<Item>> CHEST_INGREDIENTS = Map.of(
             "leather", Tags.Items.LEATHERS,
             "copper", Tags.Items.INGOTS_COPPER,
@@ -57,7 +69,7 @@ public final class ModDataGen {
             "diamond", Tags.Items.GEMS_DIAMOND,
             "obsidian", Tags.Items.OBSIDIANS);
 
-    /** Furnace recipes: eight of the ingredient around a furnace, except netherite. */
+    /** Furnace recipes: eight of the ingredient around the previous tier (copper: a furnace), except netherite. */
     private static final Map<String, TagKey<Item>> FURNACE_INGREDIENTS = Map.of(
             "copper", Tags.Items.INGOTS_COPPER,
             "iron", Tags.Items.INGOTS_IRON,
@@ -65,12 +77,21 @@ public final class ModDataGen {
             "diamond", Tags.Items.GEMS_DIAMOND,
             "obsidian", Tags.Items.OBSIDIANS);
 
-    /** Pipe recipes: six of the ingredient around glass, except netherite. Modules come in the same materials. */
+    /** Pipe recipes: six of the ingredient around the previous tier (copper: glass), except netherite. Same for modules. */
     private static final Map<String, TagKey<Item>> PIPE_INGREDIENTS = Map.of(
             "copper", Tags.Items.INGOTS_COPPER,
             "iron", Tags.Items.INGOTS_IRON,
             "gold", Tags.Items.INGOTS_GOLD,
             "diamond", Tags.Items.GEMS_DIAMOND);
+
+    /** Previous tiers. Leather only exists for chests, obsidian for chests and furnaces. */
+    private static final Map<String, List<String>> PREVIOUS = Map.of(
+            "copper", List.of("leather"),
+            "iron", List.of("copper"),
+            "gold", List.of("iron"),
+            "diamond", List.of("gold"),
+            "obsidian", List.of("diamond"),
+            "netherite", List.of("diamond", "obsidian"));
 
     private ModDataGen() {}
 
@@ -137,6 +158,18 @@ public final class ModDataGen {
                                 Map.entry("message.logimod.fluid_pipe.spill", "Open: pours fluid into the world"),
                                 Map.entry("item.logimod.wrench", "Wrench"),
                                 Map.entry("item.logimod.linking_tool", "Linking Tool"),
+                                Map.entry("item.logimod.chest_upgrade", "Chest Upgrade"),
+                                Map.entry("item.logimod.chest_upgrade.material", "%s Chest Upgrade"),
+                                Map.entry("item.logimod.chest_upgrade.from", "Upgrades: %s"),
+                                Map.entry(
+                                        "item.logimod.chest_upgrade.description",
+                                        "Sneak + right-click a placed chest. Double chest: 2 upgrades"),
+                                Map.entry("message.logimod.chest_upgrade.upgraded", "Chest upgraded: %s"),
+                                Map.entry("message.logimod.chest_upgrade.wrong_tier", "This upgrade only works on: %s"),
+                                Map.entry(
+                                        "message.logimod.chest_upgrade.not_enough",
+                                        "%s upgrades are needed, one per chest"),
+                                Map.entry("message.logimod.chest_upgrade.locked", "This chest is locked"),
                                 Map.entry(
                                         "item.logimod.linking_tool.description",
                                         "Right-click two chests: they share their contents. Used up by the link"),
@@ -225,6 +258,20 @@ public final class ModDataGen {
                                         "message.logimod.fluid_pipe.spill", "Ouvert : déverse le fluide dans le monde"),
                                 Map.entry("item.logimod.wrench", "Clé de réglage"),
                                 Map.entry("item.logimod.linking_tool", "Outil de liaison"),
+                                Map.entry("item.logimod.chest_upgrade", "Amélioration de coffre"),
+                                Map.entry("item.logimod.chest_upgrade.material", "Amélioration de coffre en %s"),
+                                Map.entry("item.logimod.chest_upgrade.from", "Améliore : %s"),
+                                Map.entry(
+                                        "item.logimod.chest_upgrade.description",
+                                        "Accroupi + clic droit sur un coffre posé. Coffre double : 2 améliorations"),
+                                Map.entry("message.logimod.chest_upgrade.upgraded", "Coffre amélioré : %s"),
+                                Map.entry(
+                                        "message.logimod.chest_upgrade.wrong_tier",
+                                        "Cette amélioration ne marche que sur : %s"),
+                                Map.entry(
+                                        "message.logimod.chest_upgrade.not_enough",
+                                        "Il faut %s améliorations, une par coffre"),
+                                Map.entry("message.logimod.chest_upgrade.locked", "Ce coffre est verrouillé"),
                                 Map.entry(
                                         "item.logimod.linking_tool.description",
                                         "Clic droit sur deux coffres : ils partagent leur contenu. Consommé par la liaison"),
@@ -304,6 +351,7 @@ public final class ModDataGen {
             for (String module : List.of("speed_module", "efficiency_module", "duplication_module", "lava_module")) {
                 module(module, "module");
             }
+            module("chest_upgrade", "module");
             for (String module : List.of("sorting_module", "filter_module", "compacting_module")) {
                 module(module, "chest_module");
             }
@@ -485,31 +533,117 @@ public final class ModDataGen {
         }
     }
 
+    /** Turns the shaped recipes it receives into recipes that need the previous tier. */
+    private record TierOutput(RecipeOutput output, List<ResourceKey<Material>> from) implements RecipeOutput {
+        @Override
+        public Advancement.Builder advancement() {
+            return output.advancement();
+        }
+
+        @Override
+        public void accept(
+                ResourceLocation id, Recipe<?> recipe, AdvancementHolder advancement, ICondition... conditions) {
+            ShapedRecipe shaped = (ShapedRecipe) recipe;
+            var tier = new TierRecipe(
+                    shaped.getGroup(),
+                    shaped.category(),
+                    shaped.pattern,
+                    shaped.getResultItem(RegistryAccess.EMPTY),
+                    shaped.showNotification(),
+                    from);
+            output.accept(id, tier, advancement, conditions);
+        }
+    }
+
     private static final class Recipes extends RecipeProvider {
         Recipes(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
             super(output, registries);
         }
 
-        /** Four of the ingredient around the item that gives the module its effect, except netherite. */
-        private static void module(RecipeOutput output, Item module, String name, TagKey<Item> center) {
+        /** Whether the item exists in a material, as its section in the material files says. */
+        private static boolean exists(Item item, String material) {
+            return switch (material) {
+                case "leather" -> item == ModItems.CHEST;
+                case "obsidian" -> item == ModItems.CHEST || item == ModItems.FURNACE;
+                default -> true;
+            };
+        }
+
+        private static RecipeCategory category(Item item) {
+            if (item == ModItems.CHEST || item == ModItems.FURNACE) {
+                return RecipeCategory.DECORATIONS;
+            }
+            return item instanceof BlockItem ? RecipeCategory.REDSTONE : RecipeCategory.MISC;
+        }
+
+        /**
+         * One tier of an item.
+         *
+         * @param first what {@code P} stands for in the first tier; the previous tier in the others
+         * @param rows {@code #} is the ingredient, {@code N} a netherite ingot
+         */
+        private static void tier(
+                RecipeOutput output,
+                Item item,
+                int count,
+                String material,
+                TagKey<Item> ingredient,
+                Ingredient first,
+                String... rows) {
+            List<ResourceKey<Material>> from = PREVIOUS.getOrDefault(material, List.of()).stream()
+                    .filter(previous -> exists(item, previous))
+                    .map(previous -> ResourceKey.create(Material.REGISTRY, LogiMod.id(previous)))
+                    .toList();
+            var recipe = ShapedRecipeBuilder.shaped(category(item), of(item, count, material));
+            for (String row : rows) {
+                recipe.pattern(row);
+            }
+            if (String.join("", rows).contains("N")) {
+                recipe.define('N', Tags.Items.INGOTS_NETHERITE);
+            }
+            recipe.define('#', ingredient)
+                    .define('P', from.isEmpty() ? first : Ingredient.of(item))
+                    .unlockedBy(
+                            "has_ingredient",
+                            has(material.equals("netherite") ? Tags.Items.INGOTS_NETHERITE : ingredient))
+                    .save(
+                            from.isEmpty() ? output : new TierOutput(output, from),
+                            LogiMod.id(BuiltInRegistries.ITEM.getKey(item).getPath() + "/" + material));
+        }
+
+        /** Eight of the ingredient around the previous tier. */
+        private static void ring(
+                RecipeOutput output, Item item, Map<String, TagKey<Item>> ingredients, Ingredient first) {
+            ingredients.forEach(
+                    (material, ingredient) -> tier(output, item, 1, material, ingredient, first, "###", "#P#", "###"));
+            tier(output, item, 1, "netherite", Tags.Items.GEMS_DIAMOND, first, "#N#", "#P#", "###");
+        }
+
+        private static void pipe(RecipeOutput output, Item item, Ingredient first) {
             PIPE_INGREDIENTS.forEach(
-                    (material, ingredient) -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, of(module, 1, material))
-                            .pattern(" # ")
-                            .pattern("#C#")
-                            .pattern(" # ")
-                            .define('#', ingredient)
-                            .define('C', center)
-                            .unlockedBy("has_ingredient", has(ingredient))
-                            .save(output, LogiMod.id(name + "/" + material)));
-            ShapedRecipeBuilder.shaped(RecipeCategory.MISC, of(module, 1, "netherite"))
-                    .pattern(" N ")
-                    .pattern("DCD")
-                    .pattern(" D ")
-                    .define('D', Tags.Items.GEMS_DIAMOND)
-                    .define('N', Tags.Items.INGOTS_NETHERITE)
-                    .define('C', center)
-                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
-                    .save(output, LogiMod.id(name + "/netherite"));
+                    (material, ingredient) -> tier(output, item, 8, material, ingredient, first, "###", "PPP", "###"));
+            tier(output, item, 8, "netherite", Tags.Items.GEMS_DIAMOND, first, "#N#", "PPP", "###");
+        }
+
+        /** Four of the ingredient around the previous tier. */
+        private static void cross(RecipeOutput output, Item item, int count, Ingredient first) {
+            PIPE_INGREDIENTS.forEach((material, ingredient) ->
+                    tier(output, item, count, material, ingredient, first, " # ", "#P#", " # "));
+            tier(output, item, count, "netherite", Tags.Items.GEMS_DIAMOND, first, " N ", "#P#", " # ");
+        }
+
+        private static void chestUpgrade(
+                RecipeOutput output, String material, TagKey<Item> ingredient, String firstRow) {
+            var recipe = ShapedRecipeBuilder.shaped(RecipeCategory.MISC, of(ModItems.CHEST_UPGRADE, 1, material))
+                    .pattern(firstRow)
+                    .pattern("#W#")
+                    .pattern("###")
+                    .define('#', ingredient)
+                    .define('W', ItemTags.PLANKS);
+            if (firstRow.contains("N")) {
+                recipe.define('N', Tags.Items.INGOTS_NETHERITE);
+            }
+            recipe.unlockedBy("has_chest", has(ModItems.CHEST)).save(output, LogiMod.id("chest_upgrade/" + material));
         }
 
         /** Chest modules have no tier: four iron ingots around the item that gives the module its effect. */
@@ -526,106 +660,51 @@ public final class ModDataGen {
 
         @Override
         protected void buildRecipes(RecipeOutput output) {
-            CHEST_INGREDIENTS.forEach((material, ingredient) -> ShapedRecipeBuilder.shaped(
-                            RecipeCategory.DECORATIONS, of(ModItems.CHEST, 1, material))
-                    .pattern("###")
-                    .pattern("#C#")
-                    .pattern("###")
-                    .define('#', ingredient)
-                    .define('C', Tags.Items.CHESTS_WOODEN)
-                    .unlockedBy("has_ingredient", has(ingredient))
-                    .save(output, LogiMod.id("chest/" + material)));
-            ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, of(ModItems.CHEST, 1, "netherite"))
-                    .pattern("DND")
-                    .pattern("DCD")
-                    .pattern("DDD")
-                    .define('D', Tags.Items.GEMS_DIAMOND)
-                    .define('N', Tags.Items.INGOTS_NETHERITE)
-                    .define('C', Tags.Items.CHESTS_WOODEN)
-                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
-                    .save(output, LogiMod.id("chest/netherite"));
+            ring(output, ModItems.CHEST, CHEST_INGREDIENTS, Ingredient.of(Tags.Items.CHESTS_WOODEN));
+            // As expensive as the chest: the previous tier is the one already placed.
+            CHEST_INGREDIENTS.forEach((material, ingredient) -> {
+                if (PREVIOUS.containsKey(material)) {
+                    chestUpgrade(output, material, ingredient, "###");
+                }
+            });
+            chestUpgrade(output, "netherite", Tags.Items.GEMS_DIAMOND, "#N#");
+            ring(output, ModItems.FURNACE, FURNACE_INGREDIENTS, Ingredient.of(Tags.Items.PLAYER_WORKSTATIONS_FURNACES));
 
-            FURNACE_INGREDIENTS.forEach((material, ingredient) -> ShapedRecipeBuilder.shaped(
-                            RecipeCategory.DECORATIONS, of(ModItems.FURNACE, 1, material))
-                    .pattern("###")
-                    .pattern("#F#")
-                    .pattern("###")
-                    .define('#', ingredient)
-                    .define('F', Tags.Items.PLAYER_WORKSTATIONS_FURNACES)
-                    .unlockedBy("has_ingredient", has(ingredient))
-                    .save(output, LogiMod.id("furnace/" + material)));
-            ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, of(ModItems.FURNACE, 1, "netherite"))
-                    .pattern("DND")
-                    .pattern("DFD")
-                    .pattern("DDD")
-                    .define('D', Tags.Items.GEMS_DIAMOND)
-                    .define('N', Tags.Items.INGOTS_NETHERITE)
-                    .define('F', Tags.Items.PLAYER_WORKSTATIONS_FURNACES)
-                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
-                    .save(output, LogiMod.id("furnace/netherite"));
-            module(output, ModItems.SPEED_MODULE, "speed_module", Tags.Items.STORAGE_BLOCKS_REDSTONE);
-            module(output, ModItems.EFFICIENCY_MODULE, "efficiency_module", Tags.Items.RODS_BLAZE);
-            module(output, ModItems.DUPLICATION_MODULE, "duplication_module", Tags.Items.STORAGE_BLOCKS_EMERALD);
-            module(output, ModItems.LAVA_MODULE, "lava_module", Tags.Items.BUCKETS_LAVA);
+            cross(output, ModItems.SPEED_MODULE, 1, Ingredient.of(Tags.Items.STORAGE_BLOCKS_REDSTONE));
+            cross(output, ModItems.EFFICIENCY_MODULE, 1, Ingredient.of(Tags.Items.RODS_BLAZE));
+            cross(output, ModItems.DUPLICATION_MODULE, 1, Ingredient.of(Tags.Items.STORAGE_BLOCKS_EMERALD));
+            cross(output, ModItems.LAVA_MODULE, 1, Ingredient.of(Tags.Items.BUCKETS_LAVA));
             chestModule(output, ModItems.SORTING_MODULE, Items.COMPARATOR);
             chestModule(output, ModItems.FILTER_MODULE, Items.HOPPER);
             chestModule(output, ModItems.COMPACTING_MODULE, Items.PISTON);
 
-            PIPE_INGREDIENTS.forEach((material, ingredient) -> {
-                ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE, 8, material))
-                        .pattern("###")
-                        .pattern("GGG")
-                        .pattern("###")
-                        .define('#', ingredient)
-                        .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
-                        .unlockedBy("has_ingredient", has(ingredient))
-                        .save(output, LogiMod.id("item_pipe/" + material));
-                ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE_BRIDGE, 4, material))
-                        .pattern(" # ")
-                        .pattern("#G#")
-                        .pattern(" # ")
-                        .define('#', ingredient)
-                        .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
-                        .unlockedBy("has_ingredient", has(ingredient))
-                        .save(output, LogiMod.id("item_pipe_bridge/" + material));
-                ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.FLUID_PIPE, 8, material))
-                        .pattern("###")
-                        .pattern("GBG")
-                        .pattern("###")
-                        .define('#', ingredient)
-                        .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
-                        .define('B', Tags.Items.BUCKETS_EMPTY)
-                        .unlockedBy("has_ingredient", has(ingredient))
-                        .save(output, LogiMod.id("fluid_pipe/" + material));
-            });
-            ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.FLUID_PIPE, 8, "netherite"))
-                    .pattern("DND")
+            pipe(output, ModItems.ITEM_PIPE, Ingredient.of(Tags.Items.GLASS_BLOCKS_COLORLESS));
+            cross(output, ModItems.ITEM_PIPE_BRIDGE, 4, Ingredient.of(Tags.Items.GLASS_BLOCKS_COLORLESS));
+            // The only first tier with two ingredients in the middle: glass and a bucket.
+            ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.FLUID_PIPE, 8, "copper"))
+                    .pattern("###")
                     .pattern("GBG")
-                    .pattern("DDD")
-                    .define('D', Tags.Items.GEMS_DIAMOND)
-                    .define('N', Tags.Items.INGOTS_NETHERITE)
+                    .pattern("###")
+                    .define('#', Tags.Items.INGOTS_COPPER)
                     .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
                     .define('B', Tags.Items.BUCKETS_EMPTY)
-                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
-                    .save(output, LogiMod.id("fluid_pipe/netherite"));
-            ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE, 8, "netherite"))
-                    .pattern("DND")
-                    .pattern("GGG")
-                    .pattern("DDD")
-                    .define('D', Tags.Items.GEMS_DIAMOND)
-                    .define('N', Tags.Items.INGOTS_NETHERITE)
-                    .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
-                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
-                    .save(output, LogiMod.id("item_pipe/netherite"));
-            ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, of(ModItems.ITEM_PIPE_BRIDGE, 4, "netherite"))
-                    .pattern(" N ")
-                    .pattern("DGD")
-                    .pattern(" D ")
-                    .define('D', Tags.Items.GEMS_DIAMOND)
-                    .define('N', Tags.Items.INGOTS_NETHERITE)
-                    .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
-                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
-                    .save(output, LogiMod.id("item_pipe_bridge/netherite"));
+                    .unlockedBy("has_ingredient", has(Tags.Items.INGOTS_COPPER))
+                    .save(output, LogiMod.id("fluid_pipe/copper"));
+            PIPE_INGREDIENTS.forEach((material, ingredient) -> {
+                if (!material.equals("copper")) {
+                    tier(output, ModItems.FLUID_PIPE, 8, material, ingredient, Ingredient.EMPTY, "###", "PPP", "###");
+                }
+            });
+            tier(
+                    output,
+                    ModItems.FLUID_PIPE,
+                    8,
+                    "netherite",
+                    Tags.Items.GEMS_DIAMOND,
+                    Ingredient.EMPTY,
+                    "#N#",
+                    "PPP",
+                    "###");
             ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.LINKING_TOOL)
                     .pattern("OEO")
                     .pattern("ENE")

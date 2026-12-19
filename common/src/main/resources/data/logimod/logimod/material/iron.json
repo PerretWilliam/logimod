@@ -1,6 +1,7 @@
 {
   "hardness": 5,
   "chest": {
+    "upgrades_from": ["logimod:copper"],
     "slots": 54,
     "module_slots": 1
   },

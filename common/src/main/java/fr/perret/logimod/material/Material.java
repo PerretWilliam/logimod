@@ -8,6 +8,7 @@ import fr.perret.logimod.furnace.FurnaceModuleType;
 import fr.perret.logimod.furnace.FurnaceStats;
 import fr.perret.logimod.pipe.PipeSpeed;
 import fr.perret.logimod.registry.ModComponents;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
@@ -35,7 +36,8 @@ import org.jetbrains.annotations.Nullable;
  *   "blast_resistance": 1200.0,  // optional, defaults to the hardness (obsidian: 1200)
  *   "chest": {                   // optional: no section, no chest of this material
  *     "slots": 54,               // multiple of 9; above 54 the screen scrolls
- *     "module_slots": 2          // 0 to 4
+ *     "module_slots": 2,         // 0 to 4
+ *     "upgrades_from": ["logimod:copper"] // optional: placed chests that a chest upgrade turns into this one
  *   },
  *   "pipe": {                    // optional: no section, no pipe of this material
  *     "interval_ticks": 10,      // ticks between two transfers
@@ -160,12 +162,16 @@ public record Material(
         return Component.translatableWithFallback("material." + id.getNamespace() + "." + id.getPath(), id.getPath());
     }
 
-    public record Chest(int slots, int moduleSlots) {
+    public record Chest(int slots, int moduleSlots, List<ResourceKey<Material>> upgradesFrom) {
         public static final Codec<Chest> CODEC = RecordCodecBuilder.<Chest>create(instance -> instance.group(
                                 Codec.intRange(9, 9 * 6 * 64).fieldOf("slots").forGetter(Chest::slots),
                                 Codec.intRange(0, MAX_MODULE_SLOTS)
                                         .fieldOf("module_slots")
-                                        .forGetter(Chest::moduleSlots))
+                                        .forGetter(Chest::moduleSlots),
+                                ResourceKey.codec(REGISTRY)
+                                        .listOf()
+                                        .optionalFieldOf("upgrades_from", List.of())
+                                        .forGetter(Chest::upgradesFrom))
                         .apply(instance, Chest::new))
                 .validate(chest -> chest.slots() % 9 == 0
                         ? DataResult.success(chest)

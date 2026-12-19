@@ -17,6 +17,10 @@
       "type": "patchouli:text"
     },
     {
+      "text": "$(l)Crafting$(): each material is crafted from the pipes of the previous one. Copper, iron, gold, diamond, then netherite.",
+      "type": "patchouli:text"
+    },
+    {
       "recipe": "logimod:wrench",
       "type": "patchouli:crafting"
     },

@@ -21,6 +21,14 @@
       "type": "patchouli:text"
     },
     {
+      "text": "$(l)Upgrading a placed chest$(): sneak and right-click it with the $(l)upgrade$() of the next material. The contents, modules and name stay.$(br2)One per chest is needed: $(l)two for a double chest$(), and as many for the chests linked to it.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Crafting$(): each material is crafted from the previous one. Leather, copper, iron, gold, diamond, then netherite.$(br2)$(l)Obsidian$() is made from diamond; netherite takes either.",
+      "type": "patchouli:text"
+    },
+    {
       "recipe2": "logimod:chest/copper",
       "recipe": "logimod:chest/leather",
       "type": "patchouli:crafting"
@@ -37,6 +45,21 @@
     },
     {
       "recipe": "logimod:chest/netherite",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest_upgrade/iron",
+      "recipe": "logimod:chest_upgrade/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest_upgrade/diamond",
+      "recipe": "logimod:chest_upgrade/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest_upgrade/netherite",
+      "recipe": "logimod:chest_upgrade/obsidian",
       "type": "patchouli:crafting"
     },
     {

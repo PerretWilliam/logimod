@@ -5,13 +5,13 @@
     "#": {
       "tag": "c:ingots/copper"
     },
-    "G": {
+    "P": {
       "tag": "c:glass_blocks/colorless"
     }
   },
   "pattern": [
     " # ",
-    "#G#",
+    "#P#",
     " # "
   ],
   "result": {

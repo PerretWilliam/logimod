@@ -34,8 +34,8 @@ final class ChestLinks extends SavedData {
     static final class Link {
         private final UUID id;
         private final List<GlobalPos> ends;
-        private final NonNullList<ItemStack> items;
-        private final SimpleContainer modules;
+        private NonNullList<ItemStack> items;
+        private SimpleContainer modules;
 
         private Link(UUID id, List<GlobalPos> ends, NonNullList<ItemStack> items, SimpleContainer modules) {
             this.id = id;
@@ -83,9 +83,25 @@ final class ChestLinks extends SavedData {
 
     private Link add(Link link) {
         links.put(link.id, link);
+        listen(link);
+        return link;
+    }
+
+    private void listen(Link link) {
         link.modules.addListener(
                 container -> loadedEnds(link).stream().findFirst().ifPresent(ChestBlockEntity::modulesChanged));
-        return link;
+    }
+
+    /** Replaces the contents of a link by larger ones; its ends must then take them again. */
+    void replaceContents(Link link, NonNullList<ItemStack> items, SimpleContainer modules) {
+        link.items = items;
+        link.modules = modules;
+        listen(link);
+        setDirty();
+    }
+
+    List<GlobalPos> ends(Link link) {
+        return List.copyOf(link.ends);
     }
 
     /** Null if the chest at this position is not an end of the link: a copy of a linked chest is not linked. */

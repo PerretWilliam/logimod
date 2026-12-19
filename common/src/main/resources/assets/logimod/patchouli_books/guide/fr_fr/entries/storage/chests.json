@@ -21,6 +21,14 @@
       "type": "patchouli:text"
     },
     {
+      "text": "$(l)Améliorer un coffre posé$() : accroupis-toi et fais un clic droit avec l'$(l)amélioration$() du matériau suivant. Le contenu, les modules et le nom restent.$(br2)Il en faut une par coffre : $(l)deux pour un coffre double$(), et autant pour les coffres qui lui sont liés.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Fabrication$() : chaque matériau se fabrique à partir du précédent. Cuir, cuivre, fer, or, diamant, puis netherite.$(br2)L'$(l)obsidienne$() part du diamant ; le netherite accepte l'un ou l'autre.",
+      "type": "patchouli:text"
+    },
+    {
       "recipe2": "logimod:chest/copper",
       "recipe": "logimod:chest/leather",
       "type": "patchouli:crafting"
@@ -37,6 +45,21 @@
     },
     {
       "recipe": "logimod:chest/netherite",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest_upgrade/iron",
+      "recipe": "logimod:chest_upgrade/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest_upgrade/diamond",
+      "recipe": "logimod:chest_upgrade/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:chest_upgrade/netherite",
+      "recipe": "logimod:chest_upgrade/obsidian",
       "type": "patchouli:crafting"
     },
     {

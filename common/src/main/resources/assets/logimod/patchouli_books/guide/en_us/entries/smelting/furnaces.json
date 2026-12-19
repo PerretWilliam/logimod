@@ -21,6 +21,10 @@
       "type": "patchouli:text"
     },
     {
+      "text": "$(l)Crafting$(): each furnace and module is crafted from the previous material. Copper, iron, gold, diamond, then netherite.$(br2)The $(l)obsidian$() furnace is made from diamond; the netherite one takes either.",
+      "type": "patchouli:text"
+    },
+    {
       "recipe2": "logimod:furnace/iron",
       "recipe": "logimod:furnace/copper",
       "type": "patchouli:crafting"

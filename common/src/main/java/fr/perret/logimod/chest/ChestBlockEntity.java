@@ -6,6 +6,9 @@ import fr.perret.logimod.material.MaterialHolder;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModItems;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -226,11 +229,11 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
         linkId = null;
         if (links.leave(left, globalPos())) {
             resize(items.size(), modules.getContainerSize());
-            links.loadedEnds(left).forEach(ChestBlockEntity::linkChanged);
+            links.loadedEnds(left).forEach(ChestBlockEntity::changedForAll);
         }
     }
 
-    private void linkChanged() {
+    private void changedForAll() {
         setChanged();
         syncToClients();
     }
@@ -261,10 +264,69 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
                 ChestLinks.get(server).create(first.globalPos(), second.globalPos(), source.items, source.modules);
         first.attach(link);
         second.attach(link);
-        first.linkChanged();
-        second.linkChanged();
+        first.changedForAll();
+        second.changedForAll();
         // From now on the chunks only save the id of the link: it must not be lost in a crash after they unload.
         server.overworld().getDataStorage().save();
+    }
+
+    /**
+     * The chest at a position, its other half and every chest linked to them, which must all have the same material.
+     * Loads their chunks for this call.
+     */
+    static List<ChestBlockEntity> connected(ServerLevel level, BlockPos pos) {
+        List<ChestBlockEntity> chests = new ArrayList<>();
+        Deque<GlobalPos> toVisit = new ArrayDeque<>(List.of(GlobalPos.of(level.dimension(), pos)));
+        while (!toVisit.isEmpty()) {
+            GlobalPos next = toVisit.remove();
+            ServerLevel nextLevel = level.getServer().getLevel(next.dimension());
+            if (nextLevel == null
+                    || !(nextLevel.getBlockEntity(next.pos()) instanceof ChestBlockEntity chest)
+                    || chests.contains(chest)) {
+                continue;
+            }
+            chests.add(chest);
+            Direction side = ChestBlock.partnerSide(chest.getBlockState());
+            if (side != null) {
+                toVisit.add(GlobalPos.of(next.dimension(), next.pos().relative(side)));
+            }
+            if (chest.link != null) {
+                toVisit.addAll(ChestLinks.get(level.getServer()).ends(chest.link));
+            }
+        }
+        return chests;
+    }
+
+    /** Changes the material of chests that keep their contents. The size never shrinks, whatever the material says. */
+    static void upgrade(
+            MinecraftServer server, List<ChestBlockEntity> chests, ResourceKey<Material> material, Material.Chest to) {
+        for (ChestBlockEntity chest : chests) {
+            if (chest.link != null && chest.items != chest.link.items()) {
+                // The other end already made the shared contents larger.
+                chest.attach(chest.link);
+            } else {
+                NonNullList<ItemStack> oldItems = chest.items;
+                SimpleContainer oldModules = chest.modules;
+                chest.resize(
+                        Math.max(to.slots(), oldItems.size()),
+                        Math.max(to.moduleSlots(), oldModules.getContainerSize()));
+                for (int i = 0; i < oldItems.size(); i++) {
+                    chest.items.set(i, oldItems.get(i));
+                }
+                for (int i = 0; i < oldModules.getContainerSize(); i++) {
+                    chest.modules.getItems().set(i, oldModules.getItem(i));
+                }
+                if (chest.link != null) {
+                    SimpleContainer shared =
+                            new SimpleContainer(chest.modules.getItems().toArray(ItemStack[]::new));
+                    ChestLinks.get(server).replaceContents(chest.link, chest.items, shared);
+                    chest.attach(chest.link);
+                }
+            }
+            chest.material = material;
+        }
+        // Once they all have their new material: the halves of a double chest are only joined if it is the same.
+        chests.forEach(ChestBlockEntity::changedForAll);
     }
 
     private List<ChestBlockEntity> halves() {

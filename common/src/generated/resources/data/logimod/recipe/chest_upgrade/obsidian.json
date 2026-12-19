@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "tag": "c:obsidians"
+    },
+    "W": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "pattern": [
+    "###",
+    "#W#",
+    "###"
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:obsidian"
+    },
+    "count": 1,
+    "id": "logimod:chest_upgrade"
+  }
+}

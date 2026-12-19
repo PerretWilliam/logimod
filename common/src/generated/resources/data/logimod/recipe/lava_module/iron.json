@@ -1,17 +1,19 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "type": "logimod:crafting_tier",
+  "from": [
+    "logimod:copper"
+  ],
   "key": {
     "#": {
       "tag": "c:ingots/iron"
     },
-    "C": {
-      "tag": "c:buckets/lava"
+    "P": {
+      "item": "logimod:lava_module"
     }
   },
   "pattern": [
     " # ",
-    "#C#",
+    "#P#",
     " # "
   ],
   "result": {

@@ -1,6 +1,7 @@
 {
   "hardness": 3,
   "chest": {
+    "upgrades_from": ["logimod:leather"],
     "slots": 45,
     "module_slots": 1
   },

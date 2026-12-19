@@ -1,17 +1,19 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "type": "logimod:crafting_tier",
+  "from": [
+    "logimod:gold"
+  ],
   "key": {
     "#": {
       "tag": "c:gems/diamond"
     },
-    "C": {
-      "tag": "c:chests/wooden"
+    "P": {
+      "item": "logimod:chest"
     }
   },
   "pattern": [
     "###",
-    "#C#",
+    "#P#",
     "###"
   ],
   "result": {

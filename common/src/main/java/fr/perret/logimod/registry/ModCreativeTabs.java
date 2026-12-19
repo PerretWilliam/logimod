@@ -26,6 +26,13 @@ public final class ModCreativeTabs {
                 parameters.holders().lookup(Material.REGISTRY).ifPresent(materials -> {
                     // Smallest chest and slowest pipe first.
                     accept(output, materials, ModItems.CHEST, Material::chest, Material.Chest::slots);
+                    accept(
+                            output,
+                            materials,
+                            ModItems.CHEST_UPGRADE,
+                            material -> material.chest()
+                                    .filter(chest -> !chest.upgradesFrom().isEmpty()),
+                            Material.Chest::slots);
                     accept(output, materials, ModItems.ITEM_PIPE, Material::pipe, PipeSpeed::amountPerOp);
                     accept(output, materials, ModItems.ITEM_PIPE_BRIDGE, Material::pipe, PipeSpeed::amountPerOp);
                     accept(

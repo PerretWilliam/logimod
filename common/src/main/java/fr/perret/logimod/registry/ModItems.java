@@ -2,6 +2,7 @@ package fr.perret.logimod.registry;
 
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.chest.ChestModuleItem;
+import fr.perret.logimod.chest.ChestUpgradeItem;
 import fr.perret.logimod.chest.FilterModuleItem;
 import fr.perret.logimod.chest.LinkingToolItem;
 import fr.perret.logimod.furnace.FurnaceModuleItem;
@@ -33,6 +34,8 @@ public final class ModItems {
 
     public static final LinkingToolItem LINKING_TOOL = new LinkingToolItem(new Item.Properties().stacksTo(16));
 
+    public static final ChestUpgradeItem CHEST_UPGRADE = new ChestUpgradeItem(new Item.Properties());
+
     private ModItems() {}
 
     private static FurnaceModuleItem module(FurnaceModuleType type) {
@@ -54,5 +57,6 @@ public final class ModItems {
         registry.accept(LogiMod.id("filter_module"), FILTER_MODULE);
         registry.accept(LogiMod.id("compacting_module"), COMPACTING_MODULE);
         registry.accept(LogiMod.id("linking_tool"), LINKING_TOOL);
+        registry.accept(LogiMod.id("chest_upgrade"), CHEST_UPGRADE);
     }
 }

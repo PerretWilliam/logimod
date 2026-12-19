@@ -5,13 +5,13 @@
     "#": {
       "tag": "c:ingots/copper"
     },
-    "F": {
+    "P": {
       "tag": "c:player_workstations/furnaces"
     }
   },
   "pattern": [
     "###",
-    "#F#",
+    "#P#",
     "###"
   ],
   "result": {

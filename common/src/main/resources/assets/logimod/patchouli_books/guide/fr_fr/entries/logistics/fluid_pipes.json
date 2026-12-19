@@ -21,6 +21,10 @@
       "type": "patchouli:text"
     },
     {
+      "text": "$(l)Fabrication$() : chaque matériau se fabrique à partir des tuyaux du précédent. Cuivre, fer, or, diamant, puis netherite.",
+      "type": "patchouli:text"
+    },
+    {
       "recipe2": "logimod:fluid_pipe/iron",
       "recipe": "logimod:fluid_pipe/copper",
       "type": "patchouli:crafting"

@@ -5,13 +5,13 @@
     "#": {
       "tag": "c:ingots/copper"
     },
-    "C": {
+    "P": {
       "tag": "c:storage_blocks/redstone"
     }
   },
   "pattern": [
     " # ",
-    "#C#",
+    "#P#",
     " # "
   ],
   "result": {

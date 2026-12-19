@@ -5,13 +5,13 @@
     "#": {
       "tag": "c:leathers"
     },
-    "C": {
+    "P": {
       "tag": "c:chests/wooden"
     }
   },
   "pattern": [
     "###",
-    "#C#",
+    "#P#",
     "###"
   ],
   "result": {
