@@ -21,6 +21,10 @@
       "type": "patchouli:text"
     },
     {
+      "text": "$(l)Fabrication$() : chaque four et chaque module se fabrique à partir du matériau précédent. Cuivre, fer, or, diamant, puis netherite.$(br2)Le four en $(l)obsidienne$() part du diamant ; celui en netherite accepte l'un ou l'autre.",
+      "type": "patchouli:text"
+    },
+    {
       "recipe2": "logimod:furnace/iron",
       "recipe": "logimod:furnace/copper",
       "type": "patchouli:crafting"

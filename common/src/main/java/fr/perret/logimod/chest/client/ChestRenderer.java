@@ -38,6 +38,8 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int NAME_COLOR = 0xFFFFFFFF;
     private static final int NAME_OUTLINE = 0xFF000000;
+    /** The lock of a linked chest shows that it is one. */
+    private static final int LINKED_LOCK = 0xFF2BD9B4;
 
     // Shared with the item renderer, which has no context of its own. Renderers are recreated on every resource
     // reload, which also clears the texture cache when a resource pack adds or removes a texture.
@@ -87,6 +89,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
                 overlay,
                 chest.materialKey(),
                 chest.material(),
+                chest.isLinked(),
                 1.0F - openness * openness * openness);
         Component name = chest.sharedName();
         if (name != null && isCameraClose(chest)) {
@@ -145,7 +148,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
         var level = Minecraft.getInstance().level;
         Optional<Material> material =
                 key == null || level == null ? Optional.empty() : Material.resolve(level.registryAccess(), key);
-        renderModel(ChestType.SINGLE, pose, buffers, light, overlay, key, material, 0.0F);
+        renderModel(ChestType.SINGLE, pose, buffers, light, overlay, key, material, false, 0.0F);
     }
 
     private static void renderModel(
@@ -156,6 +159,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
             int overlay,
             @Nullable ResourceKey<Material> key,
             Optional<Material> material,
+            boolean linked,
             float openness) {
         Optional<ResourceLocation> texture =
                 key == null ? Optional.empty() : ChestTextures.of(type).get(key, material);
@@ -167,7 +171,7 @@ public class ChestRenderer implements BlockEntityRenderer<ChestBlockEntity> {
         model.lid().xRot = -(openness * ((float) Math.PI / 2.0F));
         model.lock().xRot = model.lid().xRot;
         model.lid().render(pose, consumer, light, overlay, tint);
-        model.lock().render(pose, consumer, light, overlay, tint);
+        model.lock().render(pose, consumer, light, overlay, linked ? LINKED_LOCK : tint);
         model.bottom().render(pose, consumer, light, overlay, tint);
     }
 }

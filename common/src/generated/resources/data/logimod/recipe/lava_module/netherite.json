@@ -1,21 +1,23 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "type": "logimod:crafting_tier",
+  "from": [
+    "logimod:diamond"
+  ],
   "key": {
-    "C": {
-      "tag": "c:buckets/lava"
-    },
-    "D": {
+    "#": {
       "tag": "c:gems/diamond"
     },
     "N": {
       "tag": "c:ingots/netherite"
+    },
+    "P": {
+      "item": "logimod:lava_module"
     }
   },
   "pattern": [
     " N ",
-    "DCD",
-    " D "
+    "#P#",
+    " # "
   ],
   "result": {
     "components": {

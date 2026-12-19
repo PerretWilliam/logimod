@@ -8,6 +8,7 @@ import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModCreativeTabs;
 import fr.perret.logimod.registry.ModItems;
 import fr.perret.logimod.registry.ModMenus;
+import fr.perret.logimod.registry.ModRecipes;
 import java.util.function.BiConsumer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
@@ -25,6 +26,7 @@ public final class LogiModFabric implements ModInitializer {
         ModItems.register(into(BuiltInRegistries.ITEM));
         ModBlockEntities.register(into(BuiltInRegistries.BLOCK_ENTITY_TYPE));
         ModMenus.register(into(BuiltInRegistries.MENU));
+        ModRecipes.register(into(BuiltInRegistries.RECIPE_SERIALIZER));
         FluidStorage.SIDED.registerForBlockEntity(
                 (furnace, side) -> new LavaTankStorage(furnace), ModBlockEntities.FURNACE);
         ModCreativeTabs.register(into(BuiltInRegistries.CREATIVE_MODE_TAB));

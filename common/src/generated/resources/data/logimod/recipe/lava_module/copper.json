@@ -5,13 +5,13 @@
     "#": {
       "tag": "c:ingots/copper"
     },
-    "C": {
+    "P": {
       "tag": "c:buckets/lava"
     }
   },
   "pattern": [
     " # ",
-    "#C#",
+    "#P#",
     " # "
   ],
   "result": {

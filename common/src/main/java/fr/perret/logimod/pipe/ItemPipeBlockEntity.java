@@ -1,5 +1,6 @@
 package fr.perret.logimod.pipe;
 
+import fr.perret.logimod.chest.ChestBlockEntity;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.platform.ItemTransfer;
 import fr.perret.logimod.registry.ModBlockEntities;
@@ -83,6 +84,11 @@ public class ItemPipeBlockEntity extends PipeBlockEntity {
     /** A pipe running along a chest also has outputs into it: items must not go back where they come from. */
     private static boolean isSameInventory(ServerLevel level, BlockPos source, BlockPos target) {
         if (source.equals(target)) {
+            return true;
+        }
+        if (level.getBlockEntity(source) instanceof ChestBlockEntity chest
+                && level.getBlockEntity(target) instanceof ChestBlockEntity other
+                && chest.sharesContentsWith(other)) {
             return true;
         }
         BlockState state = level.getBlockState(source);

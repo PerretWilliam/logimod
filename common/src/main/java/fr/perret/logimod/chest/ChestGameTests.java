@@ -9,11 +9,15 @@ import fr.perret.logimod.registry.ModItems;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SlotAccess;
@@ -26,12 +30,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.DirectionalPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.BlockHitResult;
 
 public final class ChestGameTests {
     private static final String TEMPLATE = LogiMod.MOD_ID + ":empty";
@@ -401,6 +408,264 @@ public final class ChestGameTests {
 
         helper.assertTrue(chests[0].partner() == chests[1] && chests[1].partner() == chests[0], "first pair");
         helper.assertTrue(chests[2].partner() == chests[3] && chests[3].partner() == chests[2], "second pair");
+        helper.succeed();
+    }
+
+    private static ItemStack use(GameTestHelper helper, ItemStack tool, ChestBlockEntity... chests) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        for (ChestBlockEntity chest : chests) {
+            var hit = new BlockHitResult(chest.getBlockPos().getCenter(), Direction.UP, chest.getBlockPos(), false);
+            tool.useOn(new UseOnContext(chest.getLevel(), player, InteractionHand.MAIN_HAND, tool, hit) {});
+        }
+        return tool;
+    }
+
+    /** A chest with 5 diamonds and a filter, linked to an empty one. */
+    private static ChestBlockEntity[] linkedPair(GameTestHelper helper) {
+        ChestBlockEntity first = chest(helper, BOTTOM, "iron");
+        ChestBlockEntity second = chest(helper, TOP, "iron");
+        first.setItem(53, new ItemStack(Items.DIAMOND, 5));
+        first.modules().setItem(0, filter(helper.makeMockPlayer(GameType.SURVIVAL), Items.DIAMOND));
+        ItemStack tool = use(helper, new ItemStack(ModItems.LINKING_TOOL, 2), first, second);
+        helper.assertTrue(first.isLinked() && second.isLinked(), "linked");
+        helper.assertValueEqual(tool.getCount(), 1, "tools left");
+        helper.assertFalse(tool.has(ModComponents.LINK_START), "ready for another link");
+        return new ChestBlockEntity[] {first, second};
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void linkedChestsShareTheirContents(GameTestHelper helper) {
+        ChestBlockEntity[] chests = linkedPair(helper);
+
+        helper.assertValueEqual(chests[1].getItem(53).getCount(), 5, "diamonds seen from the second chest");
+        helper.assertFalse(
+                chests[1].canPlaceItemThroughFace(0, new ItemStack(Items.DIRT), Direction.UP), "shared filter");
+        chests[1].removeItem(53, 2);
+        helper.assertValueEqual(chests[0].countItem(Items.DIAMOND), 3, "diamonds left in the first chest");
+        helper.assertTrue(chests[0].sharesContentsWith(chests[1]), "pipes do not move items between them");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void brokenLinkKeepsThenDropsTheContents(GameTestHelper helper) {
+        ChestBlockEntity[] chests = linkedPair(helper);
+
+        helper.getLevel().destroyBlock(helper.absolutePos(BOTTOM), true);
+        helper.assertItemEntityNotPresent(Items.DIAMOND, BOTTOM, 3.0);
+        helper.assertItemEntityNotPresent(ModItems.FILTER_MODULE, BOTTOM, 3.0);
+        helper.assertTrue(chests[0].isEmpty(), "nothing left in the broken chest");
+        helper.assertFalse(chests[1].isLinked(), "back to a normal chest");
+        helper.assertValueEqual(chests[1].getContainerSize(), 54, "same size");
+        helper.assertValueEqual(chests[1].countItem(Items.DIAMOND), 5, "diamonds kept");
+
+        // Linked again, then both broken: one copy of everything.
+        ChestBlockEntity third = chest(helper, BOTTOM, "iron");
+        use(helper, new ItemStack(ModItems.LINKING_TOOL), chests[1], third);
+        helper.assertValueEqual(third.countItem(Items.DIAMOND), 5, "diamonds in the new link");
+        helper.getLevel().destroyBlock(helper.absolutePos(TOP), true);
+        helper.getLevel().destroyBlock(helper.absolutePos(BOTTOM), true);
+        helper.assertItemEntityCountIs(Items.DIAMOND, BOTTOM, 4.0, 5);
+        helper.assertItemEntityCountIs(ModItems.FILTER_MODULE, BOTTOM, 4.0, 1);
+        boolean plain = helper.getEntities(EntityType.ITEM, BOTTOM, 4.0).stream()
+                .map(ItemEntity::getItem)
+                .filter(stack -> stack.is(ModItems.CHEST))
+                .allMatch(stack -> stack.get(DataComponents.BLOCK_ENTITY_DATA) == null);
+        helper.assertTrue(plain, "the chest item does not carry the link");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void linkIsRefusedRatherThanLosingItems(GameTestHelper helper) {
+        ChestBlockEntity first = chest(helper, BOTTOM, "iron");
+        ChestBlockEntity second = chest(helper, TOP, "iron");
+        ChestBlockEntity gold = chest(helper, TOP.above(), "gold");
+        first.setItem(0, new ItemStack(Items.DIAMOND));
+        second.modules().setItem(0, new ItemStack(ModItems.SORTING_MODULE));
+
+        ItemStack tool = use(helper, new ItemStack(ModItems.LINKING_TOOL), first, second, gold);
+        helper.assertFalse(first.isLinked() || second.isLinked() || gold.isLinked(), "nothing linked");
+        helper.assertValueEqual(tool.getCount(), 1, "tool kept");
+        helper.assertTrue(tool.has(ModComponents.LINK_START), "first chest still chosen");
+        use(helper, tool, first);
+        helper.assertFalse(tool.has(ModComponents.LINK_START), "same chest again: cancelled");
+        use(helper, tool, first);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        player.setShiftKeyDown(true);
+        tool.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertFalse(tool.has(ModComponents.LINK_START), "cancelled from anywhere");
+        helper.assertValueEqual(first.countItem(Items.DIAMOND), 1, "diamond kept");
+        helper.assertTrue(second.modules().getItem(0).is(ModItems.SORTING_MODULE), "module kept");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void onlyTheEndsOfALinkHaveItsContents(GameTestHelper helper) {
+        ChestBlockEntity[] chests = linkedPair(helper);
+        var registries = helper.getLevel().registryAccess();
+        var tag = chests[0].saveWithFullMetadata(registries);
+
+        chests[0].loadWithComponents(tag, registries);
+        helper.assertValueEqual(chests[0].countItem(Items.DIAMOND), 5, "diamonds after loading");
+        helper.assertTrue(chests[0].isLinked(), "still linked");
+        ChestBlockEntity copy = chest(helper, BOTTOM.east(), "iron");
+        copy.loadWithComponents(tag, registries);
+        helper.assertTrue(copy.isEmpty() && !copy.isLinked(), "a copy is empty");
+
+        // What /setblock and /clone do before they replace a block.
+        chests[0].clearContent();
+        helper.assertValueEqual(chests[1].countItem(Items.DIAMOND), 5, "the other end keeps the contents");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void linksAreSavedWithTheWorld(GameTestHelper helper) {
+        ChestBlockEntity[] chests = linkedPair(helper);
+        var registries = helper.getLevel().registryAccess();
+        var links = ChestLinks.get(helper.getLevel().getServer());
+        var id = chests[0].link().id();
+        var end = GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(TOP));
+
+        var loaded = ChestLinks.load(links.save(new CompoundTag(), registries), registries)
+                .find(id, end);
+        helper.assertTrue(loaded != null && loaded.isPair(), "link loaded");
+        helper.assertValueEqual(loaded.items().get(53).getCount(), 5, "diamonds");
+        helper.assertTrue(loaded.modules().getItem(0).is(ModItems.FILTER_MODULE), "module");
+        helper.succeed();
+    }
+
+    /** The nether side unloads once the link is made: the overworld side still works, and the nether one follows. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 400)
+    public static void linkWorksAcrossDimensionsWithTheOtherEndUnloaded(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        // The test area is below the bottom of the nether.
+        BlockPos pos = helper.absolutePos(BOTTOM).atY(64);
+        nether.setBlockAndUpdate(pos, ModBlocks.CHEST.defaultBlockState());
+        ChestBlockEntity far = (ChestBlockEntity) nether.getBlockEntity(pos);
+        far.setMaterial(ResourceKey.create(Material.REGISTRY, LogiMod.id("iron")));
+        ChestBlockEntity near = chest(helper, BOTTOM, "iron");
+        use(helper, new ItemStack(ModItems.LINKING_TOOL), far, near);
+        helper.assertTrue(near.isLinked(), "linked");
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(far.isRemoved(), "nether chunk unloaded"))
+                .thenExecute(() -> {
+                    near.setItem(0, new ItemStack(Items.DIAMOND, 7));
+                    helper.assertFalse(nether.isLoaded(pos), "the other end stays unloaded");
+                    ChestBlockEntity reloaded = (ChestBlockEntity) nether.getBlockEntity(pos);
+                    helper.assertTrue(reloaded != far, "loaded from the chunk");
+                    helper.assertValueEqual(reloaded.countItem(Items.DIAMOND), 7, "diamonds in the nether");
+                    nether.removeBlock(pos, false);
+                    helper.assertFalse(near.isLinked(), "link broken");
+                    helper.assertValueEqual(near.countItem(Items.DIAMOND), 7, "diamonds kept");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = LogiMod.MOD_ID + ":empty_wide")
+    public static void doubleChestsLinkHalfByHalf(GameTestHelper helper) {
+        ChestBlockEntity[] chests = new ChestBlockEntity[4];
+        for (int i = 0; i < 4; i++) {
+            chests[i] = place(helper, new BlockPos(1 + i % 2, 1, 1 + i / 2 * 2), "iron");
+        }
+        for (int slot = 0; slot < 108; slot++) {
+            chests[0].setItem(slot, new ItemStack(Items.STONE, slot % 64 + 1));
+        }
+        // From the other half of the second chest: the order of the slots does not depend on it.
+        use(helper, new ItemStack(ModItems.LINKING_TOOL), chests[0], chests[3]);
+        for (int slot = 0; slot < 108; slot++) {
+            helper.assertValueEqual(chests[2].getItem(slot).getCount(), slot % 64 + 1, "slot " + slot);
+        }
+        helper.assertTrue(chests[0].sharesContentsWith(chests[3]), "same contents from any half");
+        int total = chests[0].countItem(Items.STONE);
+
+        helper.getLevel().destroyBlock(chests[0].getBlockPos(), true);
+        helper.assertItemEntityNotPresent(Items.STONE, BOTTOM, 6.0);
+        helper.assertValueEqual(chests[2].countItem(Items.STONE), total, "the whole chest keeps everything");
+        helper.assertTrue(chests[1].isLinked(), "the other half is still linked");
+        ChestBlockEntity neighbor = place(helper, new BlockPos(1, 1, 1), "iron");
+        helper.assertTrue(neighbor.partner() == null, "a linked chest does not join a new one");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void menuClosesWhenTheChestIsLinked(GameTestHelper helper) {
+        ChestBlockEntity first = chest(helper, BOTTOM, "iron");
+        ChestBlockEntity second = chest(helper, TOP, "iron");
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(helper.absoluteVec(BOTTOM.getCenter()));
+        ChestMenu menu = ChestMenu.server(0, player.getInventory(), second);
+        helper.assertTrue(menu.stillValid(player), "open");
+
+        use(helper, new ItemStack(ModItems.LINKING_TOOL), first, second);
+        helper.assertFalse(menu.stillValid(player), "its slots are no longer those of the chest");
+        helper.succeed();
+    }
+
+    private static ItemStack upgrade(GameTestHelper helper, String material, int count, ChestBlockEntity chest) {
+        ItemStack stack = new ItemStack(ModItems.CHEST_UPGRADE, count);
+        stack.set(ModComponents.MATERIAL, ResourceKey.create(Material.REGISTRY, LogiMod.id(material)));
+        return use(helper, stack, chest);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void upgradeKeepsTheContents(GameTestHelper helper) {
+        ChestBlockEntity chest = chest(helper, BOTTOM, "iron");
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(helper.absoluteVec(BOTTOM.getCenter()));
+        chest.setItem(53, new ItemStack(Items.DIAMOND, 5));
+        chest.modules().setItem(0, new ItemStack(ModItems.FILTER_MODULE));
+        ChestMenu menu = ChestMenu.server(0, player.getInventory(), chest);
+
+        helper.assertValueEqual(upgrade(helper, "diamond", 1, chest).getCount(), 1, "a tier cannot be skipped");
+        helper.assertValueEqual(chest.getContainerSize(), 54, "still iron");
+        helper.assertTrue(upgrade(helper, "gold", 1, chest).isEmpty(), "upgrade used up");
+        helper.assertValueEqual(chest.getContainerSize(), 81, "gold chest slots");
+        helper.assertValueEqual(chest.modules().getContainerSize(), 2, "gold chest module slots");
+        helper.assertValueEqual(chest.getItem(53).getCount(), 5, "diamonds in their slot");
+        helper.assertTrue(chest.modules().getItem(0).is(ModItems.FILTER_MODULE), "module kept");
+        helper.assertFalse(menu.stillValid(player), "open menus close");
+
+        var registries = helper.getLevel().registryAccess();
+        chest.loadWithComponents(chest.saveWithFullMetadata(registries), registries);
+        helper.assertValueEqual(chest.getContainerSize(), 81, "size after loading");
+        helper.assertValueEqual(chest.countItem(Items.DIAMOND), 5, "diamonds after loading");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void doubleChestNeedsTwoUpgrades(GameTestHelper helper) {
+        ChestBlockEntity left = place(helper, BOTTOM, "iron");
+        ChestBlockEntity right = place(helper, BOTTOM.east(), "iron");
+        for (int slot = 0; slot < 108; slot++) {
+            left.setItem(slot, new ItemStack(Items.STONE, slot % 64 + 1));
+        }
+        int stones = left.countItem(Items.STONE);
+
+        helper.assertValueEqual(upgrade(helper, "gold", 1, left).getCount(), 1, "one is not enough");
+        helper.assertValueEqual(left.getContainerSize(), 108, "still iron");
+        helper.assertValueEqual(upgrade(helper, "gold", 3, right).getCount(), 1, "two used up");
+        helper.assertTrue(left.partner() == right && right.partner() == left, "still a double chest");
+        helper.assertValueEqual(left.getContainerSize(), 162, "double gold chest slots");
+        helper.assertValueEqual(right.countItem(Items.STONE), stones, "stones kept");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void linkedChestsAreUpgradedTogether(GameTestHelper helper) {
+        ChestBlockEntity[] chests = linkedPair(helper);
+
+        helper.assertValueEqual(upgrade(helper, "gold", 1, chests[0]).getCount(), 1, "one per chest");
+        helper.assertTrue(upgrade(helper, "gold", 2, chests[0]).isEmpty(), "two used up");
+        for (ChestBlockEntity chest : chests) {
+            helper.assertTrue(chest.isLinked(), "still linked");
+            helper.assertValueEqual(chest.getContainerSize(), 81, "gold chest slots");
+            helper.assertValueEqual(chest.getItem(53).getCount(), 5, "diamonds");
+            helper.assertTrue(chest.modules().getItem(0).is(ModItems.FILTER_MODULE), "module");
+        }
+        chests[0].setItem(80, new ItemStack(Items.DIAMOND));
+        helper.assertValueEqual(chests[1].countItem(Items.DIAMOND), 6, "contents still shared");
         helper.succeed();
     }
 }

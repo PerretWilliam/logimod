@@ -55,6 +55,7 @@ public final class LogiModNeoForgeClient {
                 ModItems.ITEM_PIPE,
                 ModItems.ITEM_PIPE_BRIDGE,
                 ModItems.FLUID_PIPE,
+                ModItems.CHEST_UPGRADE,
                 ModItems.SPEED_MODULE,
                 ModItems.EFFICIENCY_MODULE,
                 ModItems.DUPLICATION_MODULE,

@@ -5,6 +5,7 @@ import fr.perret.logimod.chest.FilterModuleItem;
 import fr.perret.logimod.material.Material;
 import java.util.List;
 import java.util.function.BiConsumer;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -27,10 +28,17 @@ public final class ModComponents {
                             .apply(ByteBufCodecs.list(FilterModuleItem.MAX_ITEMS)))
                     .build();
 
+    /** First chest chosen with a linking tool. */
+    public static final DataComponentType<GlobalPos> LINK_START = DataComponentType.<GlobalPos>builder()
+            .persistent(GlobalPos.CODEC)
+            .networkSynchronized(GlobalPos.STREAM_CODEC)
+            .build();
+
     private ModComponents() {}
 
     public static void register(BiConsumer<ResourceLocation, DataComponentType<?>> registry) {
         registry.accept(LogiMod.id("material"), MATERIAL);
         registry.accept(LogiMod.id("filter"), FILTER);
+        registry.accept(LogiMod.id("link_start"), LINK_START);
     }
 }

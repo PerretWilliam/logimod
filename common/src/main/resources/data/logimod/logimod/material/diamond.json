@@ -1,6 +1,7 @@
 {
   "hardness": 5,
   "chest": {
+    "upgrades_from": ["logimod:gold"],
     "slots": 108,
     "module_slots": 3
   },

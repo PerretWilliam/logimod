@@ -18,8 +18,7 @@ Packages de `common` (par fonctionnalité, pas par type technique) :
 fr.perret.logimod
 ├── LogiMod.java        constantes (MOD_ID), init commune
 ├── material/           registre dynamique, codec, composant d'item
-├── chest/              bloc, BlockEntity, menu, écran, renderer
-├── linkedchest/
+├── chest/              bloc, BlockEntity, menu, écran, renderer, coffres liés
 ├── furnace/
 ├── pipe/               graphe (logique pure), blocs tuyaux
 ├── fluid/

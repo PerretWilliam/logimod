@@ -16,6 +16,7 @@ import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModCreativeTabs;
 import fr.perret.logimod.registry.ModItems;
 import fr.perret.logimod.registry.ModMenus;
+import fr.perret.logimod.registry.ModRecipes;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -59,6 +60,7 @@ public final class LogiModNeoForge {
         event.register(Registries.ITEM, helper -> ModItems.register(helper::register));
         event.register(Registries.BLOCK_ENTITY_TYPE, helper -> ModBlockEntities.register(helper::register));
         event.register(Registries.MENU, helper -> ModMenus.register(helper::register));
+        event.register(Registries.RECIPE_SERIALIZER, helper -> ModRecipes.register(helper::register));
         event.register(Registries.CREATIVE_MODE_TAB, helper -> ModCreativeTabs.register(helper::register));
     }
 }

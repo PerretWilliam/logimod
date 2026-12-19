@@ -2,6 +2,7 @@
   "hardness": 50,
   "blast_resistance": 1200,
   "chest": {
+    "upgrades_from": ["logimod:diamond"],
     "slots": 108,
     "module_slots": 3
   },

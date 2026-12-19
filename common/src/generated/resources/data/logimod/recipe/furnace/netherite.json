@@ -1,21 +1,24 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "type": "logimod:crafting_tier",
+  "from": [
+    "logimod:diamond",
+    "logimod:obsidian"
+  ],
   "key": {
-    "D": {
+    "#": {
       "tag": "c:gems/diamond"
-    },
-    "F": {
-      "tag": "c:player_workstations/furnaces"
     },
     "N": {
       "tag": "c:ingots/netherite"
+    },
+    "P": {
+      "item": "logimod:furnace"
     }
   },
   "pattern": [
-    "DND",
-    "DFD",
-    "DDD"
+    "#N#",
+    "#P#",
+    "###"
   ],
   "result": {
     "components": {

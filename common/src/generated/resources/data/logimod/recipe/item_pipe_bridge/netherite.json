@@ -1,21 +1,24 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "logimod:crafting_tier",
   "category": "redstone",
+  "from": [
+    "logimod:diamond"
+  ],
   "key": {
-    "D": {
+    "#": {
       "tag": "c:gems/diamond"
-    },
-    "G": {
-      "tag": "c:glass_blocks/colorless"
     },
     "N": {
       "tag": "c:ingots/netherite"
+    },
+    "P": {
+      "item": "logimod:item_pipe_bridge"
     }
   },
   "pattern": [
     " N ",
-    "DGD",
-    " D "
+    "#P#",
+    " # "
   ],
   "result": {
     "components": {

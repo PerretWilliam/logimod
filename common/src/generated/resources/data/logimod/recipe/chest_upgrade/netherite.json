@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "tag": "c:gems/diamond"
+    },
+    "N": {
+      "tag": "c:ingots/netherite"
+    },
+    "W": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "pattern": [
+    "#N#",
+    "#W#",
+    "###"
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:netherite"
+    },
+    "count": 1,
+    "id": "logimod:chest_upgrade"
+  }
+}

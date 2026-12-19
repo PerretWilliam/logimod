@@ -6,10 +6,16 @@ import fr.perret.logimod.material.MaterialHolder;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModComponents;
 import fr.perret.logimod.registry.ModItems;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
@@ -20,6 +26,8 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -50,12 +58,17 @@ import org.jetbrains.annotations.Nullable;
  * <p>Each half of a double chest owns and saves its own items and modules ({@link #getItems()}, {@link #modules()}), but
  * the {@link net.minecraft.world.Container} methods of both show the whole: menus, hoppers, pipes and comparators need no
  * special case. If the other half is in an unloaded chunk, only this one is shown.
+ *
+ * <p>The items and modules of a linked chest are those of its {@link ChestLinks.Link}, which saves them. Each half of a
+ * double chest has its own link.
  */
 public class ChestBlockEntity extends BaseContainerBlockEntity
         implements WorldlyContainer, LidBlockEntity, MaterialHolder {
     private static final String MATERIAL_TAG = "material";
     private static final String SIZE_TAG = "size";
     private static final String MODULES_TAG = "modules";
+    private static final String LINK_TAG = "link";
+    private static final String LINKED_TAG = "linked";
     private static final int OPEN_COUNT_EVENT = 1;
     /** Groups the items that arrive together, so that the contents are only searched once. */
     private static final int COMPACT_DELAY = 10;
@@ -67,11 +80,20 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
     /** Last known other half, checked at each use: looking it up for every slot would be slow. */
     private @Nullable ChestBlockEntity partner;
 
+    /** Saved in place of the contents; the link itself is only known once the chest is in a level. */
+    private @Nullable UUID linkId;
+
+    private @Nullable ChestLinks.Link link;
+    /** Only set on the client. */
+    private boolean shownAsLinked;
+
     private final ChestLidController lid = new ChestLidController();
     private final ContainerOpenersCounter openers = new ContainerOpenersCounter() {
         @Override
         protected void onOpen(Level level, BlockPos pos, BlockState state) {
-            sort();
+            if (!isOpenAtOtherEnd()) {
+                sort();
+            }
             playSound(level, SoundEvents.CHEST_OPEN);
         }
 
@@ -154,14 +176,191 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
         this.material = material;
         sizeFromMaterial();
         setChanged();
+        syncToClients();
+    }
+
+    private void syncToClients() {
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 
+    @Nullable
+    ChestLinks.Link link() {
+        return link;
+    }
+
+    /** Whether another chest shares the contents of this half. */
+    public boolean isLinked() {
+        return link == null ? shownAsLinked : link.isPair();
+    }
+
+    private GlobalPos globalPos() {
+        return GlobalPos.of(level.dimension(), worldPosition);
+    }
+
+    private void attach(ChestLinks.Link link) {
+        this.link = link;
+        linkId = link.id();
+        items = link.items();
+        modules = link.modules();
+    }
+
+    /** A chest that is not an end of the link it was saved with is a copy: it stays empty. */
+    private void findLink() {
+        if (linkId != null && level instanceof ServerLevel serverLevel) {
+            var found = ChestLinks.get(serverLevel.getServer()).find(linkId, globalPos());
+            if (found == null) {
+                linkId = null;
+            } else {
+                attach(found);
+            }
+        }
+    }
+
+    /** Leaves the contents to the other end and empties this one; the last end keeps them. */
+    void unlink() {
+        if (link == null || !(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        ChestLinks links = ChestLinks.get(serverLevel.getServer());
+        ChestLinks.Link left = link;
+        link = null;
+        linkId = null;
+        if (links.leave(left, globalPos())) {
+            resize(items.size(), modules.getContainerSize());
+            links.loadedEnds(left).forEach(ChestBlockEntity::changedForAll);
+        }
+    }
+
+    private void changedForAll() {
+        setChanged();
+        syncToClients();
+    }
+
+    boolean hasContents() {
+        return !modules.isEmpty() || items.stream().anyMatch(stack -> !stack.isEmpty());
+    }
+
+    /** Same material, both single or both double, and as many slots: these may differ if a data pack changed them. */
+    static boolean canLink(List<ChestBlockEntity> first, List<ChestBlockEntity> second) {
+        return first.size() == second.size()
+                && IntStream.range(0, first.size()).allMatch(i -> {
+                    ChestBlockEntity a = first.get(i);
+                    ChestBlockEntity b = second.get(i);
+                    return Objects.equals(a.material, b.material)
+                            && a.items.size() == b.items.size()
+                            && a.modules.getContainerSize() == b.modules.getContainerSize();
+                });
+    }
+
+    /** One of the two must be empty, see {@link #canLink} for the other conditions. */
+    static void link(MinecraftServer server, ChestBlockEntity first, ChestBlockEntity second) {
+        // A chest whose other end was broken still has its contents in the old link.
+        first.unlink();
+        second.unlink();
+        ChestBlockEntity source = first.hasContents() ? first : second;
+        ChestLinks.Link link =
+                ChestLinks.get(server).create(first.globalPos(), second.globalPos(), source.items, source.modules);
+        first.attach(link);
+        second.attach(link);
+        first.changedForAll();
+        second.changedForAll();
+        // From now on the chunks only save the id of the link: it must not be lost in a crash after they unload.
+        server.overworld().getDataStorage().save();
+    }
+
+    /**
+     * The chest at a position, its other half and every chest linked to them, which must all have the same material.
+     * Loads their chunks for this call.
+     */
+    static List<ChestBlockEntity> connected(ServerLevel level, BlockPos pos) {
+        List<ChestBlockEntity> chests = new ArrayList<>();
+        Deque<GlobalPos> toVisit = new ArrayDeque<>(List.of(GlobalPos.of(level.dimension(), pos)));
+        while (!toVisit.isEmpty()) {
+            GlobalPos next = toVisit.remove();
+            ServerLevel nextLevel = level.getServer().getLevel(next.dimension());
+            if (nextLevel == null
+                    || !(nextLevel.getBlockEntity(next.pos()) instanceof ChestBlockEntity chest)
+                    || chests.contains(chest)) {
+                continue;
+            }
+            chests.add(chest);
+            Direction side = ChestBlock.partnerSide(chest.getBlockState());
+            if (side != null) {
+                toVisit.add(GlobalPos.of(next.dimension(), next.pos().relative(side)));
+            }
+            if (chest.link != null) {
+                toVisit.addAll(ChestLinks.get(level.getServer()).ends(chest.link));
+            }
+        }
+        return chests;
+    }
+
+    /** Changes the material of chests that keep their contents. The size never shrinks, whatever the material says. */
+    static void upgrade(
+            MinecraftServer server, List<ChestBlockEntity> chests, ResourceKey<Material> material, Material.Chest to) {
+        for (ChestBlockEntity chest : chests) {
+            if (chest.link != null && chest.items != chest.link.items()) {
+                // The other end already made the shared contents larger.
+                chest.attach(chest.link);
+            } else {
+                NonNullList<ItemStack> oldItems = chest.items;
+                SimpleContainer oldModules = chest.modules;
+                chest.resize(
+                        Math.max(to.slots(), oldItems.size()),
+                        Math.max(to.moduleSlots(), oldModules.getContainerSize()));
+                for (int i = 0; i < oldItems.size(); i++) {
+                    chest.items.set(i, oldItems.get(i));
+                }
+                for (int i = 0; i < oldModules.getContainerSize(); i++) {
+                    chest.modules.getItems().set(i, oldModules.getItem(i));
+                }
+                if (chest.link != null) {
+                    SimpleContainer shared =
+                            new SimpleContainer(chest.modules.getItems().toArray(ItemStack[]::new));
+                    ChestLinks.get(server).replaceContents(chest.link, chest.items, shared);
+                    chest.attach(chest.link);
+                }
+            }
+            chest.material = material;
+        }
+        // Once they all have their new material: the halves of a double chest are only joined if it is the same.
+        chests.forEach(ChestBlockEntity::changedForAll);
+    }
+
+    private List<ChestBlockEntity> halves() {
+        var other = partner();
+        return other == null ? List.of(this) : List.of(this, other);
+    }
+
+    /** Whether items moved from one chest to the other would come back where they were. */
+    public boolean sharesContentsWith(ChestBlockEntity other) {
+        return halves().stream()
+                .anyMatch(half -> half.link != null
+                        && other.halves().stream().anyMatch(otherHalf -> otherHalf.link == half.link));
+    }
+
+    private boolean isOpenAtOtherEnd() {
+        List<ChestBlockEntity> halves = halves();
+        return level instanceof ServerLevel serverLevel
+                && halves.stream()
+                        .filter(half -> half.link != null)
+                        .flatMap(half -> ChestLinks.get(serverLevel.getServer()).loadedEnds(half.link).stream())
+                        .anyMatch(end -> !halves.contains(end) && end.openers.getOpenerCount() > 0);
+    }
+
+    /** Called when a command replaces the block: the other end keeps the contents. */
+    @Override
+    public void clearContent() {
+        unlink();
+        super.clearContent();
+    }
+
     @Override
     public void setLevel(Level level) {
         super.setLevel(level);
+        findLink();
         sizeFromMaterial();
     }
 
@@ -179,10 +378,12 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
     private void resize(int slots, int moduleSlots) {
         items = NonNullList.withSize(slots, ItemStack.EMPTY);
         modules = new SimpleContainer(moduleSlots);
-        modules.addListener(container -> {
-            sort();
-            setChanged();
-        });
+        modules.addListener(container -> modulesChanged());
+    }
+
+    void modulesChanged() {
+        sort();
+        setChanged();
     }
 
     private boolean hasModule(Item module) {
@@ -215,6 +416,20 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
     }
 
     private void markChanged() {
+        super.setChanged();
+        if (link != null && level instanceof ServerLevel serverLevel) {
+            ChestLinks links = ChestLinks.get(serverLevel.getServer());
+            links.setDirty();
+            for (ChestBlockEntity end : links.loadedEnds(link)) {
+                if (end != this) {
+                    end.markChunkChanged();
+                }
+            }
+        }
+    }
+
+    /** Also updates the comparators. */
+    private void markChunkChanged() {
         super.setChanged();
     }
 
@@ -419,6 +634,7 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
     public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
         tag.remove(MATERIAL_TAG);
+        tag.remove(LINK_TAG);
     }
 
     @Override
@@ -427,6 +643,20 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
         if (material != null) {
             tag.putString(MATERIAL_TAG, material.location().toString());
         }
+        if (linkId == null) {
+            saveContents(tag, items, modules, registries);
+        } else {
+            tag.putUUID(LINK_TAG, linkId);
+            saveContents(
+                    tag,
+                    NonNullList.withSize(items.size(), ItemStack.EMPTY),
+                    new SimpleContainer(modules.getContainerSize()),
+                    registries);
+        }
+    }
+
+    static void saveContents(
+            CompoundTag tag, NonNullList<ItemStack> items, SimpleContainer modules, HolderLookup.Provider registries) {
         tag.putInt(SIZE_TAG, items.size());
         ContainerHelper.saveAllItems(tag, items, registries);
         CompoundTag modulesTag = new CompoundTag();
@@ -446,6 +676,11 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
             resize(tag.getInt(SIZE_TAG), modulesTag.getInt(SIZE_TAG));
             ContainerHelper.loadAllItems(tag, items, registries);
             ContainerHelper.loadAllItems(modulesTag, modules.getItems(), registries);
+            link = null;
+            linkId = tag.hasUUID(LINK_TAG) ? tag.getUUID(LINK_TAG) : null;
+            findLink();
+        } else {
+            shownAsLinked = tag.getBoolean(LINKED_TAG);
         }
         if (level != null && level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
@@ -457,7 +692,7 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    /** Material and name only: the contents reach a client through the menu, when it opens the chest. */
+    /** What the renderer shows only: the contents reach a client through the menu, when it opens the chest. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
@@ -467,6 +702,7 @@ public class ChestBlockEntity extends BaseContainerBlockEntity
         if (getCustomName() != null) {
             tag.putString("CustomName", Component.Serializer.toJson(getCustomName(), registries));
         }
+        tag.putBoolean(LINKED_TAG, isLinked());
         return tag;
     }
 }

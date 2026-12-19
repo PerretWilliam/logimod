@@ -1,21 +1,24 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "type": "logimod:crafting_tier",
+  "from": [
+    "logimod:diamond",
+    "logimod:obsidian"
+  ],
   "key": {
-    "C": {
-      "tag": "c:chests/wooden"
-    },
-    "D": {
+    "#": {
       "tag": "c:gems/diamond"
     },
     "N": {
       "tag": "c:ingots/netherite"
+    },
+    "P": {
+      "item": "logimod:chest"
     }
   },
   "pattern": [
-    "DND",
-    "DCD",
-    "DDD"
+    "#N#",
+    "#P#",
+    "###"
   ],
   "result": {
     "components": {

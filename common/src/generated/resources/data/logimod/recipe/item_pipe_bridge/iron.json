@@ -1,17 +1,20 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "logimod:crafting_tier",
   "category": "redstone",
+  "from": [
+    "logimod:copper"
+  ],
   "key": {
     "#": {
       "tag": "c:ingots/iron"
     },
-    "G": {
-      "tag": "c:glass_blocks/colorless"
+    "P": {
+      "item": "logimod:item_pipe_bridge"
     }
   },
   "pattern": [
     " # ",
-    "#G#",
+    "#P#",
     " # "
   ],
   "result": {
