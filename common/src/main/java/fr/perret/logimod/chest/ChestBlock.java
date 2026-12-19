@@ -5,6 +5,7 @@ import fr.perret.logimod.material.Material;
 import fr.perret.logimod.material.MaterialBlock;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModComponents;
+import fr.perret.logimod.registry.ModItems;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -14,7 +15,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
@@ -116,6 +120,8 @@ public class ChestBlock extends MaterialBlock {
         return state.is(this)
                         && state.getValue(TYPE) == ChestType.SINGLE
                         && context.getLevel().getBlockEntity(pos) instanceof ChestBlockEntity chest
+                        // The other end would not have the new half.
+                        && !chest.isLinked()
                         && Objects.equals(
                                 chest.materialKey(), context.getItemInHand().get(ModComponents.MATERIAL))
                 ? state.getValue(FACING)
@@ -202,6 +208,29 @@ public class ChestBlock extends MaterialBlock {
         }
     }
 
+    /** The linking tool is used on the chest instead of opening it. */
+    @Override
+    protected ItemInteractionResult useItemOn(
+            ItemStack stack,
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            InteractionHand hand,
+            BlockHitResult hitResult) {
+        return stack.is(ModItems.LINKING_TOOL)
+                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
+                : super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+    }
+
+    /** A linked chest has the particles of the ender chest. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest && chest.isLinked()) {
+            Blocks.ENDER_CHEST.animateTick(Blocks.ENDER_CHEST.defaultBlockState(), level, pos, random);
+        }
+    }
+
     @Override
     protected InteractionResult useWithoutItem(
             BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
@@ -214,7 +243,8 @@ public class ChestBlock extends MaterialBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-            // Only this half: the other one keeps its items.
+            // Only what this half does not share: the other half and the other end of a link keep their items.
+            chest.unlink();
             Containers.dropContents(level, pos, chest.getItems());
             Containers.dropContents(level, pos, chest.modules());
             level.updateNeighbourForOutputSignal(pos, this);

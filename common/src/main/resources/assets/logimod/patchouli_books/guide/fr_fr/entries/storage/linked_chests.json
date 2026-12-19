@@ -1,0 +1,23 @@
+{
+  "pages": [
+    {
+      "text": "Deux coffres $(l)liés$() partagent le même contenu, modules compris, à n'importe quelle distance et même entre deux dimensions. L'autre coffre n'a pas besoin d'être chargé.$(br2)Leur serrure devient verte et ils dégagent des particules de l'Ender.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Clic droit avec l'$(l)outil de liaison$() sur le premier coffre, puis sur le second. L'outil est consommé.$(br2)Les deux coffres doivent avoir le $(l)même matériau$() et la même taille, et l'un des deux doit être $(l)vide$().$(br2)Pour annuler : reclique sur le premier coffre, ou $(l)accroupi + clic droit$() dans le vide.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Deux $(l)coffres doubles$() se lient avec un seul outil. Un coffre déjà lié ne s'assemble plus avec un nouveau voisin.$(br2)Casser un coffre rompt le lien : $(l)le contenu reste dans l'autre$(). Casser le second lâche le contenu. Un coffre ramassé n'est plus lié.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe": "logimod:linking_tool",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Coffres liés",
+  "icon": "logimod:linking_tool",
+  "category": "logimod:storage"
+}

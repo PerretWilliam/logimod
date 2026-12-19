@@ -1,0 +1,23 @@
+{
+  "pages": [
+    {
+      "text": "Two $(l)linked$() chests share the same contents, modules included, at any distance and even between dimensions. The other chest does not need to be loaded.$(br2)Their lock turns green and they give off ender particles.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Right-click the first chest with the $(l)linking tool$(), then the second one. The tool is used up.$(br2)Both chests must have the $(l)same material$() and size, and one of them must be $(l)empty$().$(br2)To cancel: click the first chest again, or $(l)sneak and right-click$() in the air.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Two $(l)double chests$() are linked with a single tool. A linked chest no longer joins a new neighbor.$(br2)Breaking a chest breaks the link: $(l)the contents stay in the other one$(). Breaking the second one drops them. A chest you picked up is no longer linked.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe": "logimod:linking_tool",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Linked Chests",
+  "icon": "logimod:linking_tool",
+  "category": "logimod:storage"
+}

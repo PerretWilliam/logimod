@@ -136,6 +136,28 @@ public final class ModDataGen {
                                 Map.entry("message.logimod.fluid_pipe.output", "Output: fills the tank"),
                                 Map.entry("message.logimod.fluid_pipe.spill", "Open: pours fluid into the world"),
                                 Map.entry("item.logimod.wrench", "Wrench"),
+                                Map.entry("item.logimod.linking_tool", "Linking Tool"),
+                                Map.entry(
+                                        "item.logimod.linking_tool.description",
+                                        "Right-click two chests: they share their contents. Used up by the link"),
+                                Map.entry("tooltip.logimod.link_start", "First chest: %s (%s)"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.start",
+                                        "First chest chosen: now use the tool on the second one"),
+                                Map.entry("message.logimod.linking_tool.cancelled", "Choice cancelled"),
+                                Map.entry("message.logimod.linking_tool.linked", "Chests linked"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.already_linked", "This chest is already linked"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.missing",
+                                        "The first chest is gone or already linked: start again"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.different",
+                                        "Both chests must have the same material and size"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.not_empty",
+                                        "One of the two chests must be empty, modules included"),
+                                Map.entry("message.logimod.linking_tool.locked", "This chest is locked"),
                                 Map.entry("message.logimod.pipe.none", "Disabled"),
                                 Map.entry("message.logimod.pipe.pipe", "Connected"),
                                 Map.entry("message.logimod.pipe.input", "Input: takes items from the inventory"),
@@ -202,6 +224,27 @@ public final class ModDataGen {
                                 Map.entry(
                                         "message.logimod.fluid_pipe.spill", "Ouvert : déverse le fluide dans le monde"),
                                 Map.entry("item.logimod.wrench", "Clé de réglage"),
+                                Map.entry("item.logimod.linking_tool", "Outil de liaison"),
+                                Map.entry(
+                                        "item.logimod.linking_tool.description",
+                                        "Clic droit sur deux coffres : ils partagent leur contenu. Consommé par la liaison"),
+                                Map.entry("tooltip.logimod.link_start", "Premier coffre : %s (%s)"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.start",
+                                        "Premier coffre choisi : utilise l'outil sur le second"),
+                                Map.entry("message.logimod.linking_tool.cancelled", "Choix annulé"),
+                                Map.entry("message.logimod.linking_tool.linked", "Coffres liés"),
+                                Map.entry("message.logimod.linking_tool.already_linked", "Ce coffre est déjà lié"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.missing",
+                                        "Le premier coffre a disparu ou est déjà lié : recommence"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.different",
+                                        "Les deux coffres doivent avoir le même matériau et la même taille"),
+                                Map.entry(
+                                        "message.logimod.linking_tool.not_empty",
+                                        "L'un des deux coffres doit être vide, modules compris"),
+                                Map.entry("message.logimod.linking_tool.locked", "Ce coffre est verrouillé"),
                                 Map.entry("message.logimod.pipe.none", "Désactivé"),
                                 Map.entry("message.logimod.pipe.pipe", "Connecté"),
                                 Map.entry("message.logimod.pipe.input", "Entrée : prend les items de l'inventaire"),
@@ -251,6 +294,7 @@ public final class ModDataGen {
             pipe(ModBlocks.ITEM_PIPE_BRIDGE, "item_pipe_bridge", 4);
             fluidPipe();
             itemModels().basicItem(ModItems.WRENCH);
+            itemModels().basicItem(ModItems.LINKING_TOOL);
 
             // Drawn by FurnaceRenderer, with the particles of the vanilla furnace.
             var furnaceParticle = mcLoc("block/furnace_side");
@@ -582,6 +626,15 @@ public final class ModDataGen {
                     .define('G', Tags.Items.GLASS_BLOCKS_COLORLESS)
                     .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
                     .save(output, LogiMod.id("item_pipe_bridge/netherite"));
+            ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.LINKING_TOOL)
+                    .pattern("OEO")
+                    .pattern("ENE")
+                    .pattern("OEO")
+                    .define('O', Tags.Items.OBSIDIANS)
+                    .define('E', Items.ENDER_EYE)
+                    .define('N', Tags.Items.INGOTS_NETHERITE)
+                    .unlockedBy("has_netherite", has(Tags.Items.INGOTS_NETHERITE))
+                    .save(output);
             ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.WRENCH)
                     .pattern("# #")
                     .pattern(" # ")

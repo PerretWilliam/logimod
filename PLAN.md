@@ -77,10 +77,14 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Recettes : huit ingrédients autour d'un coffre en bois (`c:chests/wooden`) ; netherite : un lingot de netherite et sept diamants.
 
 ### 3.2 Coffres liés
-- Craft endgame. Une paire partage **un inventaire stocké dans `SavedData`** (identifié par un ID de lien), pas dans les chunks.
-- Conséquences gratuites : fonctionne entre dimensions et avec l'autre moitié non chargée, sans forceload.
-- Outil de liaison : clic droit A puis B. Le lien mémorise les deux positions + dimension.
-- Casser un coffre lié rompt le lien : l'inventaire reste dans l'autre coffre (devenu coffre simple de même capacité). Casser le dernier lâche le contenu au sol. Un coffre lié cassé redevient un item non lié : impossible de « transporter » un lien.
+- Pas de bloc dédié : l'**outil de liaison** relie deux coffres du mod, qui gardent leur tier, leurs modules et leur texture. Craft endgame (lingot de netherite, yeux de l'Ender, obsidienne), consommé à chaque liaison.
+- Une paire partage **un inventaire stocké dans `SavedData`** (`ChestLinks`, identifié par un ID de lien), modules compris, pas dans les chunks.
+- Conséquences gratuites : fonctionne entre dimensions et avec l'autre moitié non chargée, sans forceload. Seule la liaison elle-même charge le chunk du premier coffre, le temps du clic.
+- Liaison : clic droit A puis B (annuler : reclic sur A, ou accroupi + clic droit dans le vide). Même matériau, même taille, l'un des deux vide. Le lien mémorise les deux positions + dimension.
+- Coffres doubles : un double se lie à un double, chaque moitié ayant son propre lien (une moitié cassée ne rompt que le sien). Un coffre lié ne s'assemble plus avec un nouveau voisin.
+- Casser un coffre lié rompt le lien : l'inventaire reste dans l'autre coffre (devenu coffre simple de même capacité). Casser le dernier lâche le contenu au sol. Un coffre lié cassé redevient un item non lié : impossible de « transporter » un lien. Une copie (`/clone`, structure) n'est pas une extrémité du lien : elle est vide.
+- Un tuyau ne transfère rien entre les deux extrémités d'un même lien.
+- Aspect : serrure verte et particules du coffre de l'Ender.
 
 ### 3.3 Fours
 - Section `furnace` du matériau : `speed`, `fuel_multiplier` (items cuits par combustible) et `module_slots` (0 à 4), relatifs au four vanilla. Aller plus vite ne change pas le nombre d'items par combustible.

@@ -58,6 +58,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FILTER_MODULE);
                 output.accept(ModItems.COMPACTING_MODULE);
                 output.accept(ModItems.WRENCH);
+                output.accept(ModItems.LINKING_TOOL);
             })
             .build();
 
