@@ -2,6 +2,7 @@ package fr.perret.logimod.central.client;
 
 import fr.perret.logimod.central.CentralMenu;
 import fr.perret.logimod.central.CentralText;
+import fr.perret.logimod.crafting.RecipeModuleItem;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.module.client.ContainerWindow;
 import fr.perret.logimod.module.client.ModulePanel;
@@ -15,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.IntStream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -24,9 +26,11 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
@@ -34,7 +38,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * The items of the network with a search, sorted by the client, and the list of its inventories on the right. With the
- * monitor module, a button shows the furnaces instead of the items.
+ * monitor and auto-craft modules, a button shows the furnaces, or what the crafting tables can craft, instead of the
+ * items.
  */
 public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
     private static final ResourceLocation LIT = ResourceLocation.withDefaultNamespace("container/furnace/lit_progress");
@@ -55,7 +60,6 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
     private static final int PANEL_HEADER = 18;
     private static final int PANEL_ROWS = 11;
 
-    private static final float MIN_TEXT_SCALE = 0.55F;
     private static final int TEXT = 0x404040;
     private static final int SELECTED = 0xFF9FB4C8;
     private static final int HOVERED = 0x40FFFFFF;
@@ -76,17 +80,31 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
         }
     }
 
+    private enum View {
+        ITEMS(Items.CHEST),
+        FURNACES(Items.FURNACE),
+        CRAFTS(Items.CRAFTING_TABLE);
+
+        private final Item icon;
+
+        View(Item icon) {
+            this.icon = icon;
+        }
+    }
+
     /** Kept from one screen to the next. */
     private static Sort sort = Sort.COUNT;
 
     private EditBox search;
     private Button sortButton;
     private Button viewButton;
-    private boolean showFurnaces;
+    private View view = View.ITEMS;
 
     private List<CentralMenu.Entry> shown = List.of();
     private final Map<CentralMenu.Entry, String> names = new HashMap<>();
     private int shownVersion = -1;
+    /** Indices in the crafts of the menu. */
+    private int[] shownCrafts = {};
 
     private int scroll;
     private int panelScroll;
@@ -125,9 +143,7 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
                 .bounds(leftPos + 155, topPos + 3, 14, 14)
                 .build());
         viewButton = addRenderableWidget(Button.builder(CommonComponents.EMPTY, button -> {
-                    showFurnaces = !showFurnaces;
-                    scroll = 0;
-                    updateButtons();
+                    show(nextView());
                 })
                 .bounds(leftPos + 173, topPos + 3, 14, 14)
                 .build());
@@ -137,29 +153,55 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
     private void updateButtons() {
         sortButton.setMessage(Component.literal(sort.label));
         sortButton.setTooltip(Tooltip.create(sort.description()));
-        viewButton.setTooltip(Tooltip.create(
-                Component.translatable("screen.logimod.central." + (showFurnaces ? "items" : "furnaces"))));
+        viewButton.setTooltip(Tooltip.create(Component.translatable(
+                "screen.logimod.central." + nextView().name().toLowerCase(Locale.ROOT))));
+    }
+
+    private void show(View view) {
+        this.view = view;
+        scroll = 0;
+        updateButtons();
+    }
+
+    private boolean isAvailable(View view) {
+        return switch (view) {
+            case ITEMS -> true;
+            case FURNACES -> menu.hasFurnaceMonitor();
+            case CRAFTS -> menu.hasAutoCraft();
+        };
+    }
+
+    /** What the button shows: the next view whose module is there. */
+    private View nextView() {
+        View next = view;
+        do {
+            next = View.values()[(next.ordinal() + 1) % View.values().length];
+        } while (!isAvailable(next));
+        return next;
     }
 
     @Override
     protected void containerTick() {
-        viewButton.visible = menu.hasFurnaceMonitor();
-        if (showFurnaces && !viewButton.visible) {
-            showFurnaces = false;
-            scroll = 0;
+        if (!isAvailable(view)) {
+            show(View.ITEMS);
+        }
+        boolean visible = nextView() != view;
+        if (visible) {
+            // A module may have been added or removed.
             updateButtons();
         }
+        viewButton.visible = visible;
     }
 
     /** With shift held the items keep their place, so that a series of clicks does not take the wrong one. */
     private void refresh() {
         if (shownVersion < 0 || shownVersion != menu.version() && !hasShiftDown()) {
             shownVersion = menu.version();
-            String text = CentralText.normalize(search.getValue());
+            String wanted = CentralText.normalize(search.getValue());
             names.keySet().retainAll(new HashSet<>(menu.entries()));
             List<CentralMenu.Entry> entries = new ArrayList<>();
             for (var entry : menu.entries()) {
-                if (CentralText.matches(text, name(entry), mod(entry))) {
+                if (CentralText.matches(wanted, name(entry), mod(entry))) {
                     entries.add(entry);
                 }
             }
@@ -172,10 +214,21 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
                                     .reversed()
                                     .thenComparing(byName);
                         case NAME -> byName;
-                        case MOD -> Comparator.comparing(CentralScreen::mod).thenComparing(byName);
+                        case MOD ->
+                            Comparator.comparing((CentralMenu.Entry entry) -> mod(entry))
+                                    .thenComparing(byName);
                     });
             shown = entries;
         }
+        // The order never changes under the mouse: it is the one of the tables.
+        String text = CentralText.normalize(search.getValue());
+        shownCrafts = IntStream.range(0, menu.crafts().size())
+                .filter(i -> {
+                    ItemStack result = menu.crafts().get(i).result();
+                    return CentralText.matches(
+                            text, CentralText.normalize(result.getHoverName().getString()), mod(result));
+                })
+                .toArray();
         scroll = Math.clamp(scroll, 0, maxScroll());
         panelScroll = Math.clamp(panelScroll, 0, maxPanelScroll());
     }
@@ -186,11 +239,19 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
     }
 
     private static String mod(CentralMenu.Entry entry) {
-        return BuiltInRegistries.ITEM.getKey(entry.stack.getItem()).getNamespace();
+        return mod(entry.stack);
+    }
+
+    private static String mod(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
     }
 
     private int maxScroll() {
-        int rows = showFurnaces ? menu.furnaces().size() : Math.ceilDiv(shown.size(), CentralMenu.COLUMNS);
+        int rows = switch (view) {
+            case ITEMS -> Math.ceilDiv(shown.size(), CentralMenu.COLUMNS);
+            case FURNACES -> menu.furnaces().size();
+            case CRAFTS -> Math.ceilDiv(shownCrafts.length, CentralMenu.COLUMNS);
+        };
         return Math.max(0, rows - CentralMenu.ROWS);
     }
 
@@ -219,17 +280,30 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
     }
 
     private CentralMenu.@Nullable Entry entryAt(double mouseX, double mouseY) {
-        if (showFurnaces || !isOverGrid(mouseX, mouseY)) {
+        if (view != View.ITEMS || !isOverGrid(mouseX, mouseY)) {
             return null;
         }
-        int column = (int) (mouseX - leftPos - GRID_X + 1) / SLOT;
-        int row = (int) (mouseY - topPos - GRID_Y + 1) / SLOT;
-        int index = (row + scroll) * CentralMenu.COLUMNS + column;
+        int index = gridIndex(mouseX, mouseY);
         return index < shown.size() ? shown.get(index) : null;
     }
 
+    private int gridIndex(double mouseX, double mouseY) {
+        int column = (int) (mouseX - leftPos - GRID_X + 1) / SLOT;
+        int row = (int) (mouseY - topPos - GRID_Y + 1) / SLOT;
+        return (row + scroll) * CentralMenu.COLUMNS + column;
+    }
+
+    /** Index in the crafts of the menu, or -1. */
+    private int craftAt(double mouseX, double mouseY) {
+        if (view != View.CRAFTS || !isOverGrid(mouseX, mouseY)) {
+            return -1;
+        }
+        int index = gridIndex(mouseX, mouseY);
+        return index < shownCrafts.length ? shownCrafts[index] : -1;
+    }
+
     private CentralUpdatePayload.@Nullable Furnace furnaceAt(double mouseX, double mouseY) {
-        if (!showFurnaces || !isOverGrid(mouseX, mouseY)) {
+        if (view != View.FURNACES || !isOverGrid(mouseX, mouseY)) {
             return null;
         }
         int index = (int) (mouseY - topPos - GRID_Y + 1) / SLOT + scroll;
@@ -269,7 +343,18 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
             scroll = 0;
             return true;
         }
-        if (!showFurnaces
+        int craft = craftAt(mouseX, mouseY);
+        if (craft >= 0) {
+            send(
+                    button == GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                            ? CentralActionPayload.Action.CANCEL_CRAFT
+                            : hasShiftDown()
+                                    ? CentralActionPayload.Action.CRAFT_STACK
+                                    : CentralActionPayload.Action.CRAFT,
+                    craft);
+            return true;
+        }
+        if (view == View.ITEMS
                 && isOverGrid(mouseX, mouseY)
                 && (button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
             clickGrid(entryAt(mouseX, mouseY), button == GLFW.GLFW_MOUSE_BUTTON_RIGHT);
@@ -340,7 +425,7 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
             pose.pushPose();
             pose.translate(viewButton.getX() + 1, viewButton.getY() + 1, 0);
             pose.scale(0.75F, 0.75F, 1.0F);
-            graphics.renderItem(new ItemStack(showFurnaces ? Items.CHEST : Items.FURNACE), 0, 0);
+            graphics.renderItem(new ItemStack(nextView().icon), 0, 0);
             pose.popPose();
         }
         renderTooltip(graphics, mouseX, mouseY);
@@ -365,6 +450,11 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
         }
+        int craft = craftAt(mouseX, mouseY);
+        if (craft >= 0) {
+            graphics.renderComponentTooltip(font, describe(menu.crafts().get(craft)), mouseX, mouseY);
+            return;
+        }
         int row = panelRowAt(mouseX, mouseY);
         if (row > 0) {
             graphics.renderComponentTooltip(
@@ -374,8 +464,35 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
         }
     }
 
-    private static Component gray(String key, Object... args) {
+    private static MutableComponent gray(String key, Object... args) {
         return Component.translatable("tooltip.logimod.central." + key, args).withStyle(ChatFormatting.GRAY);
+    }
+
+    private List<Component> describe(CentralUpdatePayload.Craft craft) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(RecipeModuleItem.line(craft.result()));
+        for (ItemStack ingredient : craft.ingredients()) {
+            MutableComponent line = RecipeModuleItem.line(ingredient);
+            // With a single inventory shown, the client does not know the others.
+            if (menu.inventories().selected() < 0) {
+                long available = menu.entries().stream()
+                        .filter(entry -> ItemStack.isSameItemSameComponents(entry.stack, ingredient))
+                        .mapToLong(CentralMenu.Entry::count)
+                        .sum();
+                line.append(" (" + CentralText.amount(available) + ")")
+                        .withStyle(available < ingredient.getCount() ? ChatFormatting.RED : ChatFormatting.GREEN);
+            }
+            lines.add(line);
+        }
+        if (craft.ordered() > 0) {
+            lines.add(gray("ordered", craft.ordered()).withStyle(ChatFormatting.YELLOW));
+        }
+        var pos = craft.table().pos();
+        lines.add(craft.table().name().copy().withStyle(ChatFormatting.GRAY));
+        lines.add(gray("position", pos.getX(), pos.getY(), pos.getZ()));
+        lines.add(gray("order").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(gray("cancel").withStyle(ChatFormatting.DARK_GRAY));
+        return lines;
     }
 
     /** Several chests may have the same name: the position tells them apart. */
@@ -399,10 +516,10 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
         graphics.fill(leftPos + 7, topPos + 3, leftPos + 153, topPos + 16, 0xFF373737);
         graphics.fill(leftPos + 8, topPos + 4, leftPos + 153, topPos + 16, 0xFFFFFFFF);
         graphics.fill(leftPos + 8, topPos + 4, leftPos + 152, topPos + 15, 0xFF000000);
-        if (showFurnaces) {
-            renderFurnaces(graphics, mouseX, mouseY);
-        } else {
-            renderEntries(graphics, mouseX, mouseY);
+        switch (view) {
+            case ITEMS -> renderEntries(graphics, mouseX, mouseY);
+            case FURNACES -> renderFurnaces(graphics, mouseX, mouseY);
+            case CRAFTS -> renderCrafts(graphics, mouseX, mouseY);
         }
         renderPanel(graphics, mouseX, mouseY);
     }
@@ -416,11 +533,36 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
             int y = topPos + GRID_Y + (i - first) / CentralMenu.COLUMNS * SLOT;
             graphics.renderFakeItem(entry.stack, x, y);
             graphics.renderItemDecorations(font, entry.stack, x, y, "");
-            renderAmount(graphics, entry.count(), x, y);
+            if (entry.count() != 1) {
+                renderAmount(graphics, entry.count(), x, y, entry.count() == 0 ? 0xFF5555 : 0xFFFFFF);
+            }
         }
         if (menu.inventories().limit() > 0 && menu.inventories().sources().isEmpty()) {
             renderMessage(graphics, "empty");
         }
+        renderHovered(graphics, mouseX, mouseY);
+    }
+
+    /** What the connected tables craft, with the crafts still to do in yellow. */
+    private void renderCrafts(GuiGraphics graphics, int mouseX, int mouseY) {
+        int first = scroll * CentralMenu.COLUMNS;
+        int last = Math.min(shownCrafts.length, first + CentralMenu.ROWS * CentralMenu.COLUMNS);
+        for (int i = first; i < last; i++) {
+            var craft = menu.crafts().get(shownCrafts[i]);
+            int x = leftPos + GRID_X + (i - first) % CentralMenu.COLUMNS * SLOT;
+            int y = topPos + GRID_Y + (i - first) / CentralMenu.COLUMNS * SLOT;
+            graphics.renderFakeItem(craft.result(), x, y);
+            if (craft.ordered() > 0) {
+                renderAmount(graphics, craft.ordered(), x, y, 0xFFFF55);
+            }
+        }
+        if (menu.crafts().isEmpty()) {
+            renderMessage(graphics, "no_craft");
+        }
+        renderHovered(graphics, mouseX, mouseY);
+    }
+
+    private void renderHovered(GuiGraphics graphics, int mouseX, int mouseY) {
         if (isOverGrid(mouseX, mouseY)) {
             int x = (mouseX - leftPos - GRID_X + 1) / SLOT * SLOT + leftPos + GRID_X;
             int y = (mouseY - topPos - GRID_Y + 1) / SLOT * SLOT + topPos + GRID_Y;
@@ -429,17 +571,14 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
     }
 
     /** Like the count of a stack, but shrunk to fit in the slot. */
-    private void renderAmount(GuiGraphics graphics, long count, int x, int y) {
-        if (count == 1) {
-            return;
-        }
+    private void renderAmount(GuiGraphics graphics, long count, int x, int y, int color) {
         String text = CentralText.amount(count);
         float scale = Math.min(1.0F, 16.0F / font.width(text));
         var pose = graphics.pose();
         pose.pushPose();
         pose.translate(x + 17 - font.width(text) * scale, y + 17 - 8 * scale, 200.0F);
         pose.scale(scale, scale, 1.0F);
-        graphics.drawString(font, text, 0, 0, count == 0 ? 0xFF5555 : 0xFFFFFF, true);
+        graphics.drawString(font, text, 0, 0, color, true);
         pose.popPose();
     }
 
@@ -461,7 +600,7 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
             var furnace = furnaces.get(row + scroll);
             int y = topPos + GRID_Y + row * SLOT;
             graphics.renderFakeItem(icon(furnace.source()), left, y);
-            drawFitted(graphics, furnace.source().name(), left + 19, y + 8, 46);
+            ContainerWindow.drawFitted(graphics, font, furnace.source().name(), left + 19, y + 8, 46);
             renderStack(graphics, furnace.input(), left + 67, y);
             renderStack(graphics, furnace.fuel(), left + 85, y);
             // Same sprites as the vanilla furnace, over their empty shapes in its texture.
@@ -518,7 +657,7 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
                 graphics.fill(rowLeft, y, rowLeft + 3, y + SLOT - 1, 0xFF000000 | color(source));
                 graphics.renderFakeItem(icon(source), rowLeft + 4, y);
             }
-            drawFitted(graphics, name, textX, y + 9, rowRight - textX);
+            ContainerWindow.drawFitted(graphics, font, name, textX, y + 9, rowRight - textX);
         }
         if (maxPanelScroll() > 0) {
             int height = PANEL_ROWS * SLOT - 1;
@@ -528,22 +667,6 @@ public class CentralScreen extends AbstractContainerScreen<CentralMenu> {
                     rowRight + 1, topPos + PANEL_HEADER, rowRight + 4, topPos + PANEL_HEADER + height, 0xFF8B8B8B);
             graphics.fill(rowRight + 1, y, rowRight + 4, y + bar, 0xFF373737);
         }
-    }
-
-    /** Shrinks a name before cutting it: its end often tells the material. */
-    private void drawFitted(GuiGraphics graphics, Component name, int x, int centerY, int maxWidth) {
-        String text = name.getString();
-        float scale = Math.clamp((float) maxWidth / Math.max(1, font.width(text)), MIN_TEXT_SCALE, 1.0F);
-        int available = (int) (maxWidth / scale);
-        if (font.width(text) > available + 1) {
-            text = font.plainSubstrByWidth(text, available - font.width("…")) + "…";
-        }
-        var pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(x, centerY - 4 * scale, 0.0F);
-        pose.scale(scale, scale, 1.0F);
-        graphics.drawString(font, text, 0, 0, TEXT, false);
-        pose.popPose();
     }
 
     private static ItemStack icon(CentralUpdatePayload.Source source) {

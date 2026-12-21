@@ -44,6 +44,12 @@ public final class ModCreativeTabs {
                     accept(output, materials, ModItems.FURNACE, Material::furnace, furnace ->
                             (int) (furnace.speed() * 100));
                     accept(output, materials, ModItems.CENTRAL, Material::central, Material.Central::inventories);
+                    accept(
+                            output,
+                            materials,
+                            ModItems.CRAFTING_TABLE,
+                            Material::craftingTable,
+                            Material.CraftingTable::recipes);
                     for (var module : List.of(
                             ModItems.SPEED_MODULE,
                             ModItems.EFFICIENCY_MODULE,
@@ -66,6 +72,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FILTER_MODULE);
                 output.accept(ModItems.COMPACTING_MODULE);
                 output.accept(ModItems.FURNACE_MONITOR_MODULE);
+                output.accept(ModItems.AUTO_CRAFT_MODULE);
+                output.accept(ModItems.RECIPE_MODULE);
                 output.accept(ModItems.WRENCH);
                 output.accept(ModItems.LINKING_TOOL);
             })

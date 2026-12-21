@@ -1,5 +1,7 @@
 package fr.perret.logimod.central;
 
+import fr.perret.logimod.crafting.CraftingTableBlockEntity;
+import fr.perret.logimod.crafting.RecipePattern;
 import fr.perret.logimod.furnace.FurnaceBlockEntity;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.material.MaterialHolder;
@@ -9,7 +11,6 @@ import fr.perret.logimod.network.CentralUpdatePayload;
 import fr.perret.logimod.registry.ModItems;
 import fr.perret.logimod.registry.ModMenus;
 import fr.perret.logimod.registry.ModTags;
-import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
@@ -20,6 +21,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +35,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -56,18 +59,6 @@ public class CentralMenu extends AbstractContainerMenu {
 
     private static final int PLAYER_START = Material.MAX_MODULE_SLOTS;
 
-    private static final Hash.Strategy<ItemStack> SAME_ITEM = new Hash.Strategy<>() {
-        @Override
-        public int hashCode(@Nullable ItemStack stack) {
-            return ItemStack.hashItemAndComponents(stack);
-        }
-
-        @Override
-        public boolean equals(@Nullable ItemStack a, @Nullable ItemStack b) {
-            return a == b || a != null && b != null && ItemStack.isSameItemSameComponents(a, b);
-        }
-    };
-
     /** An item of the network, as the client knows it. */
     public static final class Entry {
         public final int id;
@@ -90,8 +81,8 @@ public class CentralMenu extends AbstractContainerMenu {
     private final @Nullable CentralBlockEntity central;
 
     // Server: what the client knows.
-    private final Object2LongMap<ItemStack> counts = new Object2LongOpenCustomHashMap<>(SAME_ITEM);
-    private final Object2LongMap<ItemStack> ids = new Object2LongOpenCustomHashMap<>(SAME_ITEM);
+    private final Object2LongMap<ItemStack> counts = new Object2LongOpenCustomHashMap<>(CentralNetwork.SAME_ITEM);
+    private final Object2LongMap<ItemStack> ids = new Object2LongOpenCustomHashMap<>(CentralNetwork.SAME_ITEM);
     private final Int2ObjectMap<ItemStack> items = new Int2ObjectOpenHashMap<>();
     private int nextId;
     private long nextRefresh;
@@ -102,6 +93,7 @@ public class CentralMenu extends AbstractContainerMenu {
     private CentralUpdatePayload.Inventories inventories =
             new CentralUpdatePayload.Inventories(List.of(), -1, 0, false);
     private List<CentralUpdatePayload.Furnace> furnaces = List.of();
+    private List<CentralUpdatePayload.Craft> crafts = List.of();
     private int version;
 
     private CentralMenu(
@@ -166,8 +158,16 @@ public class CentralMenu extends AbstractContainerMenu {
     }
 
     public boolean hasFurnaceMonitor() {
+        return hasModule(ModItems.FURNACE_MONITOR_MODULE);
+    }
+
+    public boolean hasAutoCraft() {
+        return hasModule(ModItems.AUTO_CRAFT_MODULE);
+    }
+
+    private boolean hasModule(Item module) {
         return IntStream.range(0, moduleSlots())
-                .anyMatch(slot -> modules.getItem(slot).is(ModItems.FURNACE_MONITOR_MODULE));
+                .anyMatch(slot -> modules.getItem(slot).is(module));
     }
 
     public Collection<Entry> entries() {
@@ -180,6 +180,11 @@ public class CentralMenu extends AbstractContainerMenu {
 
     public List<CentralUpdatePayload.Furnace> furnaces() {
         return furnaces;
+    }
+
+    /** The recipes of the connected crafting tables. */
+    public List<CentralUpdatePayload.Craft> crafts() {
+        return crafts;
     }
 
     /** Changes with {@link #entries()}. */
@@ -205,6 +210,7 @@ public class CentralMenu extends AbstractContainerMenu {
         }
         update.inventories().ifPresent(value -> inventories = value);
         update.furnaces().ifPresent(value -> furnaces = value);
+        update.crafts().ifPresent(value -> crafts = value);
     }
 
     private CentralNetwork network() {
@@ -224,7 +230,7 @@ public class CentralMenu extends AbstractContainerMenu {
     }
 
     /** What changed since the last call. */
-    List<CentralUpdatePayload> update() {
+    public List<CentralUpdatePayload> update() {
         CentralNetwork network = network();
         var newInventories = describe(network);
         Optional<CentralUpdatePayload.Inventories> inventoriesChange =
@@ -239,19 +245,29 @@ public class CentralMenu extends AbstractContainerMenu {
                         .allMatch(i -> newFurnaces.get(i).matches(furnaces.get(i)));
         furnaces = newFurnaces;
 
+        List<CentralUpdatePayload.Craft> newCrafts = hasAutoCraft()
+                ? network.tables().stream().flatMap(CentralMenu::describe).toList()
+                : List.of();
+        boolean sameCrafts = newCrafts.size() == crafts.size()
+                && IntStream.range(0, newCrafts.size())
+                        .allMatch(i -> newCrafts.get(i).matches(crafts.get(i)));
+        crafts = newCrafts;
+
         List<CentralUpdatePayload.Change> changes = countItems(network);
         List<CentralUpdatePayload> payloads = new ArrayList<>();
-        if (!changes.isEmpty() || inventoriesChange.isPresent() || !sameFurnaces) {
+        if (!changes.isEmpty() || inventoriesChange.isPresent() || !sameFurnaces || !sameCrafts) {
             payloads.add(new CentralUpdatePayload(
                     containerId,
                     changes.subList(0, Math.min(MAX_CHANGES, changes.size())),
                     inventoriesChange,
-                    sameFurnaces ? Optional.empty() : Optional.of(newFurnaces)));
+                    sameFurnaces ? Optional.empty() : Optional.of(newFurnaces),
+                    sameCrafts ? Optional.empty() : Optional.of(newCrafts)));
         }
         for (int from = MAX_CHANGES; from < changes.size(); from += MAX_CHANGES) {
             payloads.add(new CentralUpdatePayload(
                     containerId,
                     changes.subList(from, Math.min(from + MAX_CHANGES, changes.size())),
+                    Optional.empty(),
                     Optional.empty(),
                     Optional.empty()));
         }
@@ -259,15 +275,7 @@ public class CentralMenu extends AbstractContainerMenu {
     }
 
     private List<CentralUpdatePayload.Change> countItems(CentralNetwork network) {
-        Object2LongOpenCustomHashMap<ItemStack> current = new Object2LongOpenCustomHashMap<>(SAME_ITEM);
-        network.forEachStack(selected, (stack, count) -> {
-            if (current.containsKey(stack)) {
-                current.addTo(stack, count);
-            } else {
-                // The stack of the inventory changes with it.
-                current.put(stack.copyWithCount(1), count);
-            }
-        });
+        Object2LongMap<ItemStack> current = network.count(selected);
         List<CentralUpdatePayload.Change> changes = new ArrayList<>();
         for (var entry : current.object2LongEntrySet()) {
             ItemStack item = entry.getKey();
@@ -334,6 +342,40 @@ public class CentralMenu extends AbstractContainerMenu {
                 furnace.burnPercent());
     }
 
+    /** The recipes that craft something, with the slot of their module. */
+    private static Stream<CentralUpdatePayload.Craft> describe(CraftingTableBlockEntity table) {
+        var source = describe(table.getLevel(), table.getBlockPos());
+        return IntStream.range(0, Material.MAX_RECIPES)
+                .filter(slot -> table.pattern(slot) != null
+                        && !table.pattern(slot).result().isEmpty())
+                .mapToObj(slot -> {
+                    RecipePattern pattern = table.pattern(slot);
+                    return new CentralUpdatePayload.Craft(
+                            source, slot, pattern.result(), pattern.ingredients(), table.ordered(slot));
+                });
+    }
+
+    private void order(CentralActionPayload.Action action, int target) {
+        if (target < 0
+                || target >= crafts.size()
+                || !(central.getLevel()
+                                .getBlockEntity(crafts.get(target).table().pos())
+                        instanceof CraftingTableBlockEntity table)) {
+            return;
+        }
+        var craft = crafts.get(target);
+        switch (action) {
+            case CANCEL_CRAFT -> table.cancelOrder(craft.slot());
+            case CRAFT_STACK ->
+                table.order(
+                        central.getBlockPos(),
+                        craft.slot(),
+                        Math.ceilDiv(
+                                craft.result().getMaxStackSize(), craft.result().getCount()));
+            default -> table.order(central.getBlockPos(), craft.slot(), 1);
+        }
+    }
+
     /** Called on the server with what the client asked: the target may be anything. */
     public void act(Player player, CentralActionPayload.Action action, int target) {
         if (central == null) {
@@ -352,6 +394,7 @@ public class CentralMenu extends AbstractContainerMenu {
                     take(player, action, item);
                 }
             }
+            case CRAFT, CRAFT_STACK, CANCEL_CRAFT -> order(action, target);
             case INSERT, INSERT_ONE -> {
                 ItemStack carried = getCarried();
                 if (!carried.isEmpty()) {

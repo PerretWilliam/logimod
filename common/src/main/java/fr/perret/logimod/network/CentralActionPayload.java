@@ -12,7 +12,8 @@ import net.minecraft.world.entity.player.Player;
 /**
  * A click in the screen of a terminal. The server decides what it does.
  *
- * @param target id of an item entry or, for {@link Action#SELECT}, index of an inventory; -1 for none
+ * @param target id of an item entry, index of an inventory for {@link Action#SELECT}, or index of a recipe for the crafts;
+ *     -1 for none
  */
 public record CentralActionPayload(int containerId, Action action, int target) implements CustomPacketPayload {
     public static final Type<CentralActionPayload> TYPE = new Type<>(LogiMod.id("central_action"));
@@ -36,7 +37,11 @@ public record CentralActionPayload(int containerId, Action action, int target) i
         TAKE_TO_INVENTORY,
         /** The stack of the cursor into the network. */
         INSERT,
-        INSERT_ONE
+        INSERT_ONE,
+        /** Orders crafts from a table: one, or enough for a stack. */
+        CRAFT,
+        CRAFT_STACK,
+        CANCEL_CRAFT
     }
 
     @Override

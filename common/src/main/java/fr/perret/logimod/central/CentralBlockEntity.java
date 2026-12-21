@@ -1,10 +1,13 @@
 package fr.perret.logimod.central;
 
+import fr.perret.logimod.crafting.CraftingTableBlockEntity;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.material.MaterialBlockItem;
 import fr.perret.logimod.material.MaterialHolder;
 import fr.perret.logimod.registry.ModBlockEntities;
 import fr.perret.logimod.registry.ModComponents;
+import fr.perret.logimod.registry.ModItems;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -15,6 +18,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
@@ -70,6 +74,17 @@ public class CentralBlockEntity extends BlockEntity implements MaterialHolder, M
                 .flatMap(Material::central)
                 .map(Material.Central::inventories)
                 .orElse(0);
+    }
+
+    /** The network that crafts ordered from here use, or null if the module or the way to the table is missing. */
+    public @Nullable CentralNetwork craftingNetwork(CraftingTableBlockEntity table) {
+        boolean hasModule = IntStream.range(0, moduleSlots())
+                .anyMatch(slot -> modules.getItem(slot).is(ModItems.AUTO_CRAFT_MODULE));
+        if (!hasModule || !(level instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+        CentralNetwork network = CentralNetwork.find(serverLevel, worldPosition, limit());
+        return network.tables().contains(table) ? network : null;
     }
 
     @Override

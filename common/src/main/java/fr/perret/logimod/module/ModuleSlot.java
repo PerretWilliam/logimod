@@ -18,7 +18,13 @@ public class ModuleSlot extends Slot {
     private final Predicate<ItemStack> accepted;
 
     public ModuleSlot(Container container, int slot, IntSupplier activeSlots, Predicate<ItemStack> accepted) {
-        super(container, slot, X, Y + slot * 18);
+        this(container, slot, X, Y + slot * 18, activeSlots, accepted);
+    }
+
+    /** At another place than the module tab. */
+    public ModuleSlot(
+            Container container, int slot, int x, int y, IntSupplier activeSlots, Predicate<ItemStack> accepted) {
+        super(container, slot, x, y);
         this.activeSlots = activeSlots;
         this.accepted = accepted;
     }

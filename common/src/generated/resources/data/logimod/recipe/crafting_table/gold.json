@@ -1,0 +1,26 @@
+{
+  "type": "logimod:crafting_tier",
+  "from": [
+    "logimod:iron"
+  ],
+  "key": {
+    "#": {
+      "tag": "c:ingots/gold"
+    },
+    "P": {
+      "item": "logimod:crafting_table"
+    }
+  },
+  "pattern": [
+    "###",
+    "#P#",
+    "###"
+  ],
+  "result": {
+    "components": {
+      "logimod:material": "logimod:gold"
+    },
+    "count": 1,
+    "id": "logimod:crafting_table"
+  }
+}

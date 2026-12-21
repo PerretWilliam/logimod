@@ -25,7 +25,8 @@
       "fr.perret.logimod.pipe.ItemPipeGameTests",
       "fr.perret.logimod.pipe.FluidPipeGameTests",
       "fr.perret.logimod.furnace.FurnaceGameTests",
-      "fr.perret.logimod.central.CentralGameTests"
+      "fr.perret.logimod.central.CentralGameTests",
+      "fr.perret.logimod.crafting.CraftingTableGameTests"
     ]
   },
   "id": "${mod_id}",

@@ -9,6 +9,11 @@
     "inventories": 4,
     "module_slots": 1
   },
+  "crafting_table": {
+    "recipes": 2,
+    "module_slots": 1,
+    "cooldown_ticks": 40
+  },
   "color": "#E77C56",
   "furnace": {
     "fuel_multiplier": 1.2,

@@ -5,6 +5,7 @@
     "logimod:item_pipe_bridge",
     "logimod:fluid_pipe",
     "logimod:furnace",
-    "logimod:central"
+    "logimod:central",
+    "logimod:crafting_table"
   ]
 }

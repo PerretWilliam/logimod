@@ -1,0 +1,54 @@
+{
+  "pages": [
+    {
+      "text": "The $(l)automatic crafting table$() crafts by itself the recipes of its $(l)recipe modules$(), with the ingredients that $(l)item pipes$() bring.$(br2)It only accepts the ingredients of its recipes.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Choosing a recipe$(): right-click with the module in hand, then place items in the grid. They are not used up.$(br2)The items must be exactly those of the grid: for another wood, make another module.$(br2)To change the recipe, replace the module: the table stays in place.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Connecting it$(): a pipe placed against the table brings it ingredients. On the other side, a click with the $(l)wrench$() on the arm of the pipe makes it take the results.$(br2)Empty buckets and other leftovers come out with the results.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Several recipes$() take turns. A result that a recipe $(l)further right$() needs stays in the table: logs, planks then sticks in a single table.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "The material sets the number of recipes (2 for copper, 3 for iron, 4 for gold, 6 for diamond, 9 for netherite) and the speed.$(br2)The $(l)speed modules$() of furnaces also go in the tab on the left.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "The $(l)auto-craft module$() adds to a $(l)terminal$() the list of the recipes of the tables connected to its network.$(br2)Click: one craft. Shift-click: a stack. Right-click: cancel.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "The ingredients come from the chests of the network and the result goes back there, even with the screen closed.$(br2)Steps are not ordered by themselves: without planks, an order of sticks waits. Order the planks too.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:crafting_table/iron",
+      "recipe": "logimod:crafting_table/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:crafting_table/diamond",
+      "recipe": "logimod:crafting_table/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:recipe_module",
+      "recipe": "logimod:crafting_table/netherite",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe": "logimod:auto_craft_module",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Automatic Crafting Tables",
+  "icon": "logimod:crafting_table",
+  "category": "logimod:logistics"
+}

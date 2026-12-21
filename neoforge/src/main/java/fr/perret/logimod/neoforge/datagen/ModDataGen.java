@@ -181,6 +181,28 @@ public final class ModDataGen {
                                 Map.entry("screen.logimod.central.sort.count", "Sorted by quantity"),
                                 Map.entry("screen.logimod.central.sort.name", "Sorted by name"),
                                 Map.entry("screen.logimod.central.sort.mod", "Sorted by mod"),
+                                Map.entry("block.logimod.crafting_table", "Automatic Crafting Table"),
+                                Map.entry("block.logimod.crafting_table.material", "%s Automatic Crafting Table"),
+                                Map.entry("item.logimod.recipe_module", "Recipe Module"),
+                                Map.entry("item.logimod.recipe_module.assigned", "Recipe Module: %s"),
+                                Map.entry(
+                                        "item.logimod.recipe_module.description",
+                                        "For an automatic crafting table. Right-click in hand: choose the recipe"),
+                                Map.entry("item.logimod.auto_craft_module", "Auto-Craft Module"),
+                                Map.entry(
+                                        "item.logimod.auto_craft_module.description",
+                                        "For a terminal: orders crafts from the connected crafting tables"),
+                                Map.entry("tooltip.logimod.recipe.line", "%s × %s"),
+                                Map.entry("tooltip.logimod.recipe.invalid", "This grid crafts nothing"),
+                                Map.entry("tooltip.logimod.crafting_table.recipes", "Recipe modules: %s"),
+                                Map.entry("tooltip.logimod.crafting_table.cooldown", "Ticks per craft: %s"),
+                                Map.entry("tooltip.logimod.central.ordered", "Crafts left: %s"),
+                                Map.entry("tooltip.logimod.central.order", "Click: craft one. Shift + click: a stack"),
+                                Map.entry("tooltip.logimod.central.cancel", "Right-click: cancel"),
+                                Map.entry("screen.logimod.central.crafts", "Show the crafts"),
+                                Map.entry("screen.logimod.central.no_craft", "No recipe connected"),
+                                Map.entry("screen.logimod.crafting_table.ingredients", "Ingredients"),
+                                Map.entry("screen.logimod.crafting_table.results", "Results"),
                                 Map.entry("item.logimod.chest_upgrade", "Chest Upgrade"),
                                 Map.entry("item.logimod.chest_upgrade.material", "%s Chest Upgrade"),
                                 Map.entry("item.logimod.chest_upgrade.from", "Upgrades: %s"),
@@ -305,6 +327,30 @@ public final class ModDataGen {
                                 Map.entry("screen.logimod.central.sort.count", "Trié par quantité"),
                                 Map.entry("screen.logimod.central.sort.name", "Trié par nom"),
                                 Map.entry("screen.logimod.central.sort.mod", "Trié par mod"),
+                                Map.entry("block.logimod.crafting_table", "Table de craft automatique"),
+                                Map.entry("block.logimod.crafting_table.material", "Table de craft automatique en %s"),
+                                Map.entry("item.logimod.recipe_module", "Module de recette"),
+                                Map.entry("item.logimod.recipe_module.assigned", "Module de recette : %s"),
+                                Map.entry(
+                                        "item.logimod.recipe_module.description",
+                                        "Pour une table de craft automatique. Clic droit en main : choisir la recette"),
+                                Map.entry("item.logimod.auto_craft_module", "Module d'auto-craft"),
+                                Map.entry(
+                                        "item.logimod.auto_craft_module.description",
+                                        "Pour une centrale : commande des crafts aux tables connectées"),
+                                Map.entry("tooltip.logimod.recipe.line", "%s × %s"),
+                                Map.entry("tooltip.logimod.recipe.invalid", "Cette grille ne donne rien"),
+                                Map.entry("tooltip.logimod.crafting_table.recipes", "Modules de recette : %s"),
+                                Map.entry("tooltip.logimod.crafting_table.cooldown", "Ticks par craft : %s"),
+                                Map.entry("tooltip.logimod.central.ordered", "Crafts restants : %s"),
+                                Map.entry(
+                                        "tooltip.logimod.central.order",
+                                        "Clic : un craft. Majuscule + clic : une pile"),
+                                Map.entry("tooltip.logimod.central.cancel", "Clic droit : annuler"),
+                                Map.entry("screen.logimod.central.crafts", "Voir les crafts"),
+                                Map.entry("screen.logimod.central.no_craft", "Aucune recette connectée"),
+                                Map.entry("screen.logimod.crafting_table.ingredients", "Ingrédients"),
+                                Map.entry("screen.logimod.crafting_table.results", "Résultats"),
                                 Map.entry("item.logimod.chest_upgrade", "Amélioration de coffre"),
                                 Map.entry("item.logimod.chest_upgrade.material", "Amélioration de coffre en %s"),
                                 Map.entry("item.logimod.chest_upgrade.from", "Améliore : %s"),
@@ -400,8 +446,14 @@ public final class ModDataGen {
             }
             module("chest_upgrade", "module");
             central();
-            for (String module :
-                    List.of("sorting_module", "filter_module", "compacting_module", "furnace_monitor_module")) {
+            craftingTable();
+            for (String module : List.of(
+                    "sorting_module",
+                    "filter_module",
+                    "compacting_module",
+                    "furnace_monitor_module",
+                    "auto_craft_module",
+                    "recipe_module")) {
                 module(module, "chest_module");
             }
         }
@@ -425,6 +477,27 @@ public final class ModDataGen {
                     .end();
             horizontalBlock(ModBlocks.CENTRAL, model);
             simpleBlockItem(ModBlocks.CENTRAL, model);
+        }
+
+        /** The same tinted cube as the terminal, with a grid on top and a hatch on each side. */
+        private void craftingTable() {
+            var model = models().withExistingParent("crafting_table", mcLoc("block/block"))
+                    .renderType("cutout")
+                    .texture("particle", modLoc("block/central"))
+                    .texture("casing", modLoc("block/central"))
+                    .texture("top", modLoc("block/crafting_table_top"))
+                    .texture("side", modLoc("block/crafting_table_side"))
+                    .element()
+                    .allFaces((face, builder) ->
+                            builder.texture("#casing").cullface(face).tintindex(0))
+                    .end()
+                    .element()
+                    .allFacesExcept(
+                            (face, builder) -> builder.texture(face == Direction.UP ? "#top" : "#side")
+                                    .cullface(face),
+                            Set.of(Direction.DOWN))
+                    .end();
+            simpleBlockWithItem(ModBlocks.CRAFTING_TABLE, model);
         }
 
         private void module(String name, String frame) {
@@ -600,7 +673,8 @@ public final class ModDataGen {
                     ModBlocks.ITEM_PIPE_BRIDGE,
                     ModBlocks.FLUID_PIPE,
                     ModBlocks.FURNACE,
-                    ModBlocks.CENTRAL);
+                    ModBlocks.CENTRAL,
+                    ModBlocks.CRAFTING_TABLE);
         }
     }
 
@@ -641,7 +715,10 @@ public final class ModDataGen {
         }
 
         private static RecipeCategory category(Item item) {
-            if (item == ModItems.CHEST || item == ModItems.FURNACE || item == ModItems.CENTRAL) {
+            if (item == ModItems.CHEST
+                    || item == ModItems.FURNACE
+                    || item == ModItems.CENTRAL
+                    || item == ModItems.CRAFTING_TABLE) {
                 return RecipeCategory.DECORATIONS;
             }
             return item instanceof BlockItem ? RecipeCategory.REDSTONE : RecipeCategory.MISC;
@@ -743,6 +820,9 @@ public final class ModDataGen {
 
             ring(output, ModItems.CENTRAL, PIPE_INGREDIENTS, Ingredient.of(Tags.Items.ENDER_PEARLS));
             chestModule(output, ModItems.FURNACE_MONITOR_MODULE, Items.FURNACE);
+            chestModule(output, ModItems.AUTO_CRAFT_MODULE, Items.CRAFTER);
+            ring(output, ModItems.CRAFTING_TABLE, PIPE_INGREDIENTS, Ingredient.of(Items.CRAFTING_TABLE));
+            chestModule(output, ModItems.RECIPE_MODULE, Items.CRAFTING_TABLE);
 
             cross(output, ModItems.SPEED_MODULE, 1, Ingredient.of(Tags.Items.STORAGE_BLOCKS_REDSTONE));
             cross(output, ModItems.EFFICIENCY_MODULE, 1, Ingredient.of(Tags.Items.RODS_BLAZE));
@@ -815,7 +895,8 @@ public final class ModDataGen {
                             ModBlocks.ITEM_PIPE_BRIDGE,
                             ModBlocks.FLUID_PIPE,
                             ModBlocks.FURNACE,
-                            ModBlocks.CENTRAL);
+                            ModBlocks.CENTRAL,
+                            ModBlocks.CRAFTING_TABLE);
         }
     }
 
@@ -831,7 +912,7 @@ public final class ModDataGen {
         @Override
         protected void addTags(HolderLookup.Provider registries) {
             tag(ModTags.CHEST_MODULES).add(ModItems.SORTING_MODULE, ModItems.FILTER_MODULE, ModItems.COMPACTING_MODULE);
-            tag(ModTags.CENTRAL_MODULES).add(ModItems.FURNACE_MONITOR_MODULE);
+            tag(ModTags.CENTRAL_MODULES).add(ModItems.FURNACE_MONITOR_MODULE, ModItems.AUTO_CRAFT_MODULE);
             tag(ModTags.WRENCHES).add(ModItems.WRENCH);
         }
     }

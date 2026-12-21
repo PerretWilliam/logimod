@@ -5,6 +5,8 @@ import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.central.client.CentralScreen;
 import fr.perret.logimod.chest.client.ChestRenderer;
 import fr.perret.logimod.chest.client.ChestScreen;
+import fr.perret.logimod.crafting.client.CraftingTableScreen;
+import fr.perret.logimod.crafting.client.RecipeModuleScreen;
 import fr.perret.logimod.furnace.client.FurnaceRenderer;
 import fr.perret.logimod.furnace.client.FurnaceScreen;
 import fr.perret.logimod.material.client.MaterialColors;
@@ -36,6 +38,8 @@ public final class LogiModNeoForgeClient {
         ModMenus.CHESTS.forEach(type -> event.register(type, ChestScreen::new));
         event.register(ModMenus.FURNACE, FurnaceScreen::new);
         event.register(ModMenus.CENTRAL, CentralScreen::new);
+        event.register(ModMenus.CRAFTING_TABLE, CraftingTableScreen::new);
+        event.register(ModMenus.RECIPE_MODULE, RecipeModuleScreen::new);
     }
 
     @SubscribeEvent
@@ -52,7 +56,8 @@ public final class LogiModNeoForgeClient {
                 ModBlocks.ITEM_PIPE,
                 ModBlocks.ITEM_PIPE_BRIDGE,
                 ModBlocks.FLUID_PIPE,
-                ModBlocks.CENTRAL);
+                ModBlocks.CENTRAL,
+                ModBlocks.CRAFTING_TABLE);
     }
 
     @SubscribeEvent
@@ -63,6 +68,7 @@ public final class LogiModNeoForgeClient {
                 ModItems.ITEM_PIPE_BRIDGE,
                 ModItems.FLUID_PIPE,
                 ModItems.CENTRAL,
+                ModItems.CRAFTING_TABLE,
                 ModItems.CHEST_UPGRADE,
                 ModItems.SPEED_MODULE,
                 ModItems.EFFICIENCY_MODULE,

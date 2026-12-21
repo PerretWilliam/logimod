@@ -58,6 +58,11 @@ import org.jetbrains.annotations.Nullable;
  *     "inventories": 16,         // inventories it reaches, 1 to 256
  *     "module_slots": 1          // 0 to 4
  *   },
+ *   "crafting_table": {          // optional: no section, no crafting table of this material
+ *     "recipes": 3,              // recipe modules it holds, 1 to 9
+ *     "cooldown_ticks": 20,      // ticks between two crafts, 1 to 1200
+ *     "module_slots": 1          // 0 to 4, for the speed modules of the furnaces
+ *   },
  *   "furnace_modules": {         // optional: the furnace modules that exist in this material
  *     "speed": {                 // "speed", "efficiency", "duplication" or "lava"
  *       "speed": 1.2,            // optional, multiplies the speed of the furnace
@@ -81,8 +86,10 @@ public record Material(
         Optional<PipeSpeed> fluidPipe,
         Optional<Furnace> furnace,
         Optional<Central> central,
+        Optional<CraftingTable> craftingTable,
         Map<FurnaceModuleType, FurnaceStats> furnaceModules) {
     public static final int MAX_MODULE_SLOTS = 4;
+    public static final int MAX_RECIPES = 9;
     public static final ResourceKey<Registry<Material>> REGISTRY =
             ResourceKey.createRegistryKey(LogiMod.id("material"));
     public static final int DEFAULT_COLOR = 0xFFFFFF;
@@ -133,6 +140,7 @@ public record Material(
                     FLUID_PIPE_CODEC.optionalFieldOf("fluid_pipe").forGetter(Material::fluidPipe),
                     Furnace.CODEC.optionalFieldOf("furnace").forGetter(Material::furnace),
                     Central.CODEC.optionalFieldOf("central").forGetter(Material::central),
+                    CraftingTable.CODEC.optionalFieldOf("crafting_table").forGetter(Material::craftingTable),
                     Codec.unboundedMap(FurnaceModuleType.CODEC, MODULE_CODEC)
                             .optionalFieldOf("furnace_modules", Map.of())
                             .forGetter(Material::furnaceModules))
@@ -191,6 +199,16 @@ public record Material(
                                 .fieldOf("module_slots")
                                 .forGetter(Central::moduleSlots))
                 .apply(instance, Central::new));
+    }
+
+    public record CraftingTable(int recipes, int cooldownTicks, int moduleSlots) {
+        public static final Codec<CraftingTable> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                        Codec.intRange(1, MAX_RECIPES).fieldOf("recipes").forGetter(CraftingTable::recipes),
+                        Codec.intRange(1, 1200).fieldOf("cooldown_ticks").forGetter(CraftingTable::cooldownTicks),
+                        Codec.intRange(0, MAX_MODULE_SLOTS)
+                                .fieldOf("module_slots")
+                                .forGetter(CraftingTable::moduleSlots))
+                .apply(instance, CraftingTable::new));
     }
 
     public record Furnace(float speed, float fuelMultiplier, int moduleSlots) {
