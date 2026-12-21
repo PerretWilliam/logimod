@@ -1,0 +1,54 @@
+{
+  "pages": [
+    {
+      "text": "La $(l)table de craft automatique$() fabrique seule les recettes de ses $(l)modules de recette$(), avec les ingrédients que les $(l)tuyaux d'items$() lui apportent.$(br2)Elle n'accepte que les ingrédients de ses recettes.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Choisir une recette$() : clic droit avec le module en main, puis pose les items dans la grille. Ils ne sont pas consommés.$(br2)Les items doivent être exactement ceux de la grille : pour un autre bois, fais un autre module.$(br2)Pour changer de recette, remplace le module : la table reste en place.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Brancher$() : un tuyau posé contre la table y dépose les ingrédients. De l'autre côté, un clic avec la $(l)clé de réglage$() sur le bras du tuyau lui fait prendre les résultats.$(br2)Les seaux vides et autres restes sortent avec les résultats.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "$(l)Plusieurs recettes$() : elles passent chacune leur tour. Un résultat utile à une recette placée $(l)plus à droite$() reste dans la table : bûches, planches puis bâtons dans une seule table.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Le matériau fixe le nombre de recettes (2 en cuivre, 3 en fer, 4 en or, 6 en diamant, 9 en netherite) et la vitesse.$(br2)Les $(l)modules de vitesse$() des fours vont aussi dans la languette de gauche.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Le $(l)module d'auto-craft$() ajoute à une $(l)centrale$() la liste des recettes des tables reliées à son réseau.$(br2)Clic : un craft. Majuscule + clic : une pile. Clic droit : annuler.",
+      "type": "patchouli:text"
+    },
+    {
+      "text": "Les ingrédients sont pris dans les coffres du réseau et le résultat y est rangé, même écran fermé.$(br2)Les étapes ne sont pas commandées toutes seules : sans planches, une commande de bâtons attend. Commande aussi les planches.",
+      "type": "patchouli:text"
+    },
+    {
+      "recipe2": "logimod:crafting_table/iron",
+      "recipe": "logimod:crafting_table/copper",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:crafting_table/diamond",
+      "recipe": "logimod:crafting_table/gold",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe2": "logimod:recipe_module",
+      "recipe": "logimod:crafting_table/netherite",
+      "type": "patchouli:crafting"
+    },
+    {
+      "recipe": "logimod:auto_craft_module",
+      "type": "patchouli:crafting"
+    }
+  ],
+  "name": "Tables de craft automatiques",
+  "icon": "logimod:crafting_table",
+  "category": "logimod:logistics"
+}

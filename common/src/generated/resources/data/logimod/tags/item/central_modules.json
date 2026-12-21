@@ -1,5 +1,6 @@
 {
   "values": [
-    "logimod:furnace_monitor_module"
+    "logimod:furnace_monitor_module",
+    "logimod:auto_craft_module"
   ]
 }

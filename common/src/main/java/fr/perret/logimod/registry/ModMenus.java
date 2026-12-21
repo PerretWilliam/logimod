@@ -4,6 +4,8 @@ import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.central.CentralMenu;
 import fr.perret.logimod.chest.ChestMenu;
 import fr.perret.logimod.chest.ChestRows;
+import fr.perret.logimod.crafting.CraftingTableMenu;
+import fr.perret.logimod.crafting.RecipeModuleMenu;
 import fr.perret.logimod.furnace.FurnaceMenu;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -31,6 +33,12 @@ public final class ModMenus {
 
     public static final MenuType<CentralMenu> CENTRAL = new MenuType<>(CentralMenu::client, FeatureFlags.VANILLA_SET);
 
+    public static final MenuType<CraftingTableMenu> CRAFTING_TABLE =
+            new MenuType<>(CraftingTableMenu::client, FeatureFlags.VANILLA_SET);
+
+    public static final MenuType<RecipeModuleMenu> RECIPE_MODULE =
+            new MenuType<>(RecipeModuleMenu::client, FeatureFlags.VANILLA_SET);
+
     private ModMenus() {}
 
     public static MenuType<ChestMenu> chest(int rows, boolean scrolls) {
@@ -44,5 +52,7 @@ public final class ModMenus {
         registry.accept(LogiMod.id("scrolling_chest"), chest(ChestRows.MAX_VISIBLE, true));
         registry.accept(LogiMod.id("furnace"), FURNACE);
         registry.accept(LogiMod.id("central"), CENTRAL);
+        registry.accept(LogiMod.id("crafting_table"), CRAFTING_TABLE);
+        registry.accept(LogiMod.id("recipe_module"), RECIPE_MODULE);
     }
 }

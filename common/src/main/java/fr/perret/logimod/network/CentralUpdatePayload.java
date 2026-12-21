@@ -20,7 +20,11 @@ import net.minecraft.world.item.ItemStack;
 
 /** What changed in an open terminal since the last update. A part that did not change is empty. */
 public record CentralUpdatePayload(
-        int containerId, List<Change> changes, Optional<Inventories> inventories, Optional<List<Furnace>> furnaces)
+        int containerId,
+        List<Change> changes,
+        Optional<Inventories> inventories,
+        Optional<List<Furnace>> furnaces,
+        Optional<List<Craft>> crafts)
         implements CustomPacketPayload {
     public static final Type<CentralUpdatePayload> TYPE = new Type<>(LogiMod.id("central_update"));
     public static final StreamCodec<RegistryFriendlyByteBuf, CentralUpdatePayload> STREAM_CODEC = StreamCodec.composite(
@@ -32,6 +36,8 @@ public record CentralUpdatePayload(
             CentralUpdatePayload::inventories,
             ByteBufCodecs.optional(Furnace.STREAM_CODEC.apply(ByteBufCodecs.list())),
             CentralUpdatePayload::furnaces,
+            ByteBufCodecs.optional(Craft.STREAM_CODEC.apply(ByteBufCodecs.list())),
+            CentralUpdatePayload::crafts,
             CentralUpdatePayload::new);
 
     /**
@@ -109,6 +115,36 @@ public record CentralUpdatePayload(
                     && ItemStack.matches(input, other.input)
                     && ItemStack.matches(fuel, other.fuel)
                     && ItemStack.matches(result, other.result);
+        }
+    }
+
+    /**
+     * A recipe of a crafting table.
+     *
+     * @param slot of its module in the table
+     * @param ingredients of one craft, one stack per item
+     * @param ordered crafts still to do
+     */
+    public record Craft(Source table, int slot, ItemStack result, List<ItemStack> ingredients, int ordered) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Craft> STREAM_CODEC = StreamCodec.composite(
+                Source.STREAM_CODEC,
+                Craft::table,
+                ByteBufCodecs.VAR_INT,
+                Craft::slot,
+                ItemStack.STREAM_CODEC,
+                Craft::result,
+                ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()),
+                Craft::ingredients,
+                ByteBufCodecs.VAR_INT,
+                Craft::ordered,
+                Craft::new);
+
+        public boolean matches(Craft other) {
+            return table.equals(other.table)
+                    && slot == other.slot
+                    && ordered == other.ordered
+                    && ItemStack.matches(result, other.result)
+                    && ItemStack.listMatches(ingredients, other.ingredients);
         }
     }
 

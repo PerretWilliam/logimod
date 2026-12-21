@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "logimod:block/crafting_table"
+    }
+  }
+}

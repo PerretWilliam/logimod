@@ -33,7 +33,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
   "pipe":    { "interval_ticks": 10, "ticks_per_block": 0.2, "items_per_op": 8 },
   "fluid_pipe": { "interval_ticks": 20, "ticks_per_block": 0.2, "mb_per_op": 1000 },
   "central": { "inventories": 8, "module_slots": 1 },
-  "craft_table": { "recipes": 3, "cooldown_ticks": 20 }
+  "crafting_table": { "recipes": 3, "cooldown_ticks": 20, "module_slots": 1 }
 }
 ```
 
@@ -41,7 +41,7 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Chaque section est ajoutée au codec dans la phase qui l'utilise : en phase 0, seul `color` existe.
 - Toutes les valeurs d'équilibrage vivent là. Aucun fichier de config d'équilibrage. Un serveur peut tout rééquilibrer par data pack.
 - Recettes : JSON dont le résultat porte le composant `material` (générées par datagen pour nos matériaux ; un mod tiers ou un data pack ajoute la sienne).
-- **Progression obligatoire** : chaque tier (coffres, fours, modules de four, tuyaux, ponts, centrales) se fabrique à partir du précédent. Cuir (coffre seulement) → cuivre → fer → or → diamant → netherite ; obsidienne en branche depuis le diamant, netherite depuis le diamant ou l'obsidienne. Le premier tier part de l'objet vanilla (coffre en bois, four, verre, bloc ou item du module).
+- **Progression obligatoire** : chaque tier (coffres, fours, modules de four, tuyaux, ponts, centrales, tables de craft) se fabrique à partir du précédent. Cuir (coffre seulement) → cuivre → fer → or → diamant → netherite ; obsidienne en branche depuis le diamant, netherite depuis le diamant ou l'obsidienne. Le premier tier part de l'objet vanilla (coffre en bois, four, verre, bloc ou item du module).
 - Type de recette `logimod:crafting_tier` : une recette vanilla en forme, plus `from`, la liste des matériaux acceptés pour l'ingrédient qui est le même item que le résultat (les ingrédients vanilla ne regardent pas les composants, et ceux des loaders n'ont pas le même JSON).
 - Matériaux fournis : cuir, cuivre, fer, or, diamant, obsidienne, netherite. Résistance aux explosions : champ optionnel `blast_resistance` (par défaut la dureté) ; obsidienne et netherite à 1200 comme les blocs vanilla. Lue via `IBlockExtension` sur NeoForge et un mixin sur `ExplosionDamageCalculator` sur Fabric. Ingrédients via tags conventionnels `c:` uniquement.
 
@@ -135,21 +135,26 @@ Extensibilité : un matériau = un fichier JSON de data pack, sans code.
 - Bloc `central` : écran sur le contenu des inventaires du réseau de **tuyaux d'items** auquel elle est connectée (entrées et sorties). Elle ne stocke rien : les items restent dans leurs coffres.
 - Section `central` du matériau : `inventories` (1 à 256) et `module_slots`. Cuivre 4 / 1, fer 8 / 1, or 16 / 2, diamant 32 / 2, netherite 64 / 2.
 - **Limite** : les inventaires les plus proches d'abord. Un coffre double ou une paire liée compte pour un. Au-delà, l'écran signale que d'autres sont ignorés.
-- Les fours (tous mods) ne sont pas du stockage : ni listés, ni vidés, ni remplis par la Centrale.
+- Les fours (tous mods) et nos tables de craft ne sont pas du stockage : ni listés, ni vidés, ni remplis par la Centrale.
 - Accès par le côté que touche le tuyau, via l'API du loader (`ItemTransfer`) : filtres des coffres et inventaires d'autres mods respectés. Jamais de chunk déchargé.
 - Prendre : pile, moitié, ou vers l'inventaire du joueur. Ranger : d'abord dans les inventaires qui ont déjà l'item, puis dans les sorties, et en dernier dans ceux dont un tuyau retire les items.
 - Recherche par nom (sans accents) ou `@mod`, tri par quantité, nom ou mod : faits par le client. Pendant un shift-clic, l'ordre ne bouge pas.
 - Sélecteur : liste à droite (nom, couleur du matériau, position en infobulle). Le coffre choisi est le seul affiché, vidé et rempli.
 - Synchronisation : le serveur compte les items deux fois par seconde tant que l'écran est ouvert, et après chaque clic ; il n'envoie que les différences. Le client ne prédit rien.
 - Réseau : deux payloads (`central_update`, `central_action`), enregistrés par chaque loader et traités dans `common`.
-- Modules (tag `logimod:central_modules`, sans tier) : suivi des fours (item, combustible, progression, résultat des fours du mod, dans la même limite que les inventaires) ; auto-craft en phase 7.
+- Modules (tag `logimod:central_modules`, sans tier) : suivi des fours (item, combustible, progression, résultat des fours du mod, dans la même limite que les inventaires) ; auto-craft (voir 3.7).
 - Recettes : huit ingrédients autour de la Centrale précédente (cuivre : une perle de l'Ender) ; netherite : un lingot et sept diamants ; module : quatre lingots de fer autour d'un four.
 
 ### 3.7 Tables de craft automatisées
-- Le tuyau traverse la table. Un module « recette » (item) porte la recette assignée : on change le module, pas la table.
-- `recipes` par tier = nombre de modules recette, exécutés en séquence.
-- Un craft par `cooldown_ticks`, réduit par les modules de vitesse.
-- Pas de planification récursive : la table crafte ce qu'elle peut avec ce qui arrive.
+- Bloc `crafting_table`, en ligne sur les tuyaux : le tuyau d'un côté y dépose les ingrédients, celui de l'autre côté (mis en entrée à la clé) reprend les résultats. N'accepte que les ingrédients de ses recettes.
+- Section `crafting_table` du matériau : `recipes` (1 à 9), `cooldown_ticks`, `module_slots`. Cuivre 2 / 40 / 1, fer 3 / 20 / 1, or 4 / 12 / 2, diamant 6 / 8 / 2, netherite 9 / 4 / 3.
+- **Module de recette** (`recipe_module`, sans tier) : il porte la recette, on change le module et pas la table. Clic droit en main : grille 3×3 dont les items ne sont pas consommés. Items exacts, composants compris (pas de substitution par tag). Le résultat enregistré ne sert qu'à l'affichage : la table redemande toujours la recette au serveur.
+- 27 emplacements d'ingrédients, 9 de résultats. Les tuyaux ne remplissent que la part de chaque ingrédient (2 piles au plus), pour qu'aucun ne bloque les autres. Ingrédients d'une recette retirée : les tuyaux peuvent les reprendre.
+- Les recettes passent chacune leur tour, un craft par `cooldown_ticks`, divisé par la vitesse des **modules de vitesse des fours** (mêmes items, dans la languette). Un craft n'a lieu que si tout son résultat tient ; seaux et autres restes sortent avec les résultats.
+- Un résultat utile à une recette placée après la sienne reste dans la table (bûches → planches → bâtons). Seulement après : deux recettes inverses ne tournent pas sans fin.
+- **Module d'auto-craft** de la Centrale (`auto_craft_module`) : vue des recettes des tables du réseau (même limite que les inventaires). Clic = un craft, majuscule + clic = une pile, clic droit = annuler. La table prend les ingrédients dans les inventaires du réseau et y range le résultat, à sa vitesse, écran fermé compris. Les commandes sont enregistrées dans la table et passent avant ses propres recettes.
+- Pas de planification récursive : une commande sans ingrédients attend (nouvel essai chaque seconde). Une chaîne se commande étape par étape. Commande annulée si le module de recette change ou si la Centrale est cassée ; en pause si le réseau est coupé.
+- Recettes : huit ingrédients autour de la table précédente (cuivre : une table de craft) ; netherite : un lingot et sept diamants ; modules : quatre lingots de fer autour d'une table de craft (recette) ou d'un fabricateur (auto-craft).
 
 ### 3.8 Livre-guide et tutoriels
 - Patchouli : une page écrite à la fin de chaque phase (JSON). Ouverture contextuelle shift + clic droit.
@@ -193,6 +198,7 @@ Une phase = un livrable jouable, GameTests verts, testé en jeu, page Patchouli 
 - Duplication du four : uniquement sur `c:ores` / `c:raw_materials`.
 - Compaction : uniquement des recettes 3×3 / 2×2 réversibles sans gain.
 - Déversement de fluide : 1000 mB par bloc source posé ; un tuyau ne pompe jamais un bloc source du monde.
+- Table de craft : résultat toujours recalculé depuis la grille du module ; compacter puis décompacter ne donne rien de plus ; un résultat sans place n'est jamais perdu.
 - Coffre lié : contenu jamais dupliqué ni perdu à la rupture (voir 3.2).
 - Tuyaux : aucun transfert vers un chunk déchargé.
 

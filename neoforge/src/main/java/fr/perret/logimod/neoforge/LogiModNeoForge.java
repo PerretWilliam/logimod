@@ -3,6 +3,7 @@ package fr.perret.logimod.neoforge;
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.central.CentralGameTests;
 import fr.perret.logimod.chest.ChestGameTests;
+import fr.perret.logimod.crafting.CraftingTableGameTests;
 import fr.perret.logimod.furnace.FurnaceGameTests;
 import fr.perret.logimod.material.Material;
 import fr.perret.logimod.material.MaterialGameTests;
@@ -44,6 +45,8 @@ public final class LogiModNeoForge {
             event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.CHEST, SidedInvWrapper::new);
             event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.FURNACE, SidedInvWrapper::new);
             event.registerBlockEntity(
+                    Capabilities.ItemHandler.BLOCK, ModBlockEntities.CRAFTING_TABLE, SidedInvWrapper::new);
+            event.registerBlockEntity(
                     Capabilities.FluidHandler.BLOCK,
                     ModBlockEntities.FURNACE,
                     (furnace, side) -> new LavaTankHandler(furnace));
@@ -66,6 +69,7 @@ public final class LogiModNeoForge {
             CommonGameTests.register(FluidPipeGameTests.class);
             CommonGameTests.register(FurnaceGameTests.class);
             CommonGameTests.register(CentralGameTests.class);
+            CommonGameTests.register(CraftingTableGameTests.class);
         });
         modBus.addListener(GatherDataEvent.class, ModDataGen::gather);
     }

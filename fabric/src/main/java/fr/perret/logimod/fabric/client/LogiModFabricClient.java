@@ -3,6 +3,8 @@ package fr.perret.logimod.fabric.client;
 import fr.perret.logimod.central.client.CentralScreen;
 import fr.perret.logimod.chest.client.ChestRenderer;
 import fr.perret.logimod.chest.client.ChestScreen;
+import fr.perret.logimod.crafting.client.CraftingTableScreen;
+import fr.perret.logimod.crafting.client.RecipeModuleScreen;
 import fr.perret.logimod.furnace.client.FurnaceRenderer;
 import fr.perret.logimod.furnace.client.FurnaceScreen;
 import fr.perret.logimod.material.client.MaterialColors;
@@ -27,25 +29,30 @@ public final class LogiModFabricClient implements ClientModInitializer {
         ModMenus.CHESTS.forEach(type -> MenuScreens.register(type, ChestScreen::new));
         MenuScreens.register(ModMenus.FURNACE, FurnaceScreen::new);
         MenuScreens.register(ModMenus.CENTRAL, CentralScreen::new);
+        MenuScreens.register(ModMenus.CRAFTING_TABLE, CraftingTableScreen::new);
+        MenuScreens.register(ModMenus.RECIPE_MODULE, RecipeModuleScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(
                 CentralUpdatePayload.TYPE, (payload, context) -> payload.handle(context.player()));
         BlockEntityRendererRegistry.register(ModBlockEntities.CHEST, ChestRenderer::new);
         BlockEntityRendererRegistry.register(ModBlockEntities.FURNACE, FurnaceRenderer::new);
         BlockEntityRendererRegistry.register(ModBlockEntities.FLUID_PIPE, FluidPipeRenderer::new);
         // On NeoForge, the model itself asks for it.
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.FLUID_PIPE, ModBlocks.CENTRAL);
+        BlockRenderLayerMap.INSTANCE.putBlocks(
+                RenderType.cutout(), ModBlocks.FLUID_PIPE, ModBlocks.CENTRAL, ModBlocks.CRAFTING_TABLE);
         ColorProviderRegistry.BLOCK.register(
                 MaterialColors::block,
                 ModBlocks.ITEM_PIPE,
                 ModBlocks.ITEM_PIPE_BRIDGE,
                 ModBlocks.FLUID_PIPE,
-                ModBlocks.CENTRAL);
+                ModBlocks.CENTRAL,
+                ModBlocks.CRAFTING_TABLE);
         ColorProviderRegistry.ITEM.register(
                 MaterialColors::item,
                 ModItems.ITEM_PIPE,
                 ModItems.ITEM_PIPE_BRIDGE,
                 ModItems.FLUID_PIPE,
                 ModItems.CENTRAL,
+                ModItems.CRAFTING_TABLE,
                 ModItems.CHEST_UPGRADE,
                 ModItems.SPEED_MODULE,
                 ModItems.EFFICIENCY_MODULE,

@@ -5,6 +5,7 @@ import fr.perret.logimod.chest.ChestModuleItem;
 import fr.perret.logimod.chest.ChestUpgradeItem;
 import fr.perret.logimod.chest.FilterModuleItem;
 import fr.perret.logimod.chest.LinkingToolItem;
+import fr.perret.logimod.crafting.RecipeModuleItem;
 import fr.perret.logimod.furnace.FurnaceModuleItem;
 import fr.perret.logimod.furnace.FurnaceModuleType;
 import fr.perret.logimod.material.MaterialBlockItem;
@@ -39,6 +40,12 @@ public final class ModItems {
     public static final MaterialBlockItem CENTRAL = new MaterialBlockItem(ModBlocks.CENTRAL, new Item.Properties());
     public static final ChestModuleItem FURNACE_MONITOR_MODULE = new ChestModuleItem(new Item.Properties());
 
+    public static final ChestModuleItem AUTO_CRAFT_MODULE = new ChestModuleItem(new Item.Properties());
+
+    public static final MaterialBlockItem CRAFTING_TABLE =
+            new MaterialBlockItem(ModBlocks.CRAFTING_TABLE, new Item.Properties());
+    public static final RecipeModuleItem RECIPE_MODULE = new RecipeModuleItem(new Item.Properties());
+
     private ModItems() {}
 
     private static FurnaceModuleItem module(FurnaceModuleType type) {
@@ -63,5 +70,8 @@ public final class ModItems {
         registry.accept(LogiMod.id("chest_upgrade"), CHEST_UPGRADE);
         registry.accept(LogiMod.id("central"), CENTRAL);
         registry.accept(LogiMod.id("furnace_monitor_module"), FURNACE_MONITOR_MODULE);
+        registry.accept(LogiMod.id("auto_craft_module"), AUTO_CRAFT_MODULE);
+        registry.accept(LogiMod.id("crafting_table"), CRAFTING_TABLE);
+        registry.accept(LogiMod.id("recipe_module"), RECIPE_MODULE);
     }
 }

@@ -1,6 +1,8 @@
 package fr.perret.logimod.module.client;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -8,6 +10,8 @@ import net.minecraft.resources.ResourceLocation;
  * the vanilla textures, so it follows the resource packs of the player.
  */
 public final class ContainerWindow {
+    private static final int TEXT = 0x404040;
+    private static final float MIN_TEXT_SCALE = 0.55F;
     public static final ResourceLocation TEXTURE =
             ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
     /** Height of the window in its texture. */
@@ -111,5 +115,21 @@ public final class ContainerWindow {
     private static void stretch(
             GuiGraphics graphics, int x, int y, int width, int height, int u, int v, int uWidth, int vHeight) {
         graphics.blit(TEXTURE, x, y, width, height, u, v, uWidth, vHeight, 256, 256);
+    }
+
+    /** Shrinks a name before cutting it: its end often tells the material. */
+    public static void drawFitted(GuiGraphics graphics, Font font, Component name, int x, int centerY, int maxWidth) {
+        String text = name.getString();
+        float scale = Math.clamp((float) maxWidth / Math.max(1, font.width(text)), MIN_TEXT_SCALE, 1.0F);
+        int available = (int) (maxWidth / scale);
+        if (font.width(text) > available + 1) {
+            text = font.plainSubstrByWidth(text, available - font.width("…")) + "…";
+        }
+        var pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x, centerY - 4 * scale, 0.0F);
+        pose.scale(scale, scale, 1.0F);
+        graphics.drawString(font, text, 0, 0, TEXT, false);
+        pose.popPose();
     }
 }

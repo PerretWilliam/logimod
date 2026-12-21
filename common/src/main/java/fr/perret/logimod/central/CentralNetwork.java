@@ -1,11 +1,15 @@
 package fr.perret.logimod.central;
 
+import fr.perret.logimod.crafting.CraftingTableBlockEntity;
 import fr.perret.logimod.furnace.FurnaceBlockEntity;
 import fr.perret.logimod.pipe.ItemPipeBlock;
 import fr.perret.logimod.pipe.ItemPipeBlockEntity;
 import fr.perret.logimod.pipe.PipeConnection;
 import fr.perret.logimod.pipe.PipeGraph;
 import fr.perret.logimod.platform.ItemTransfer;
+import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenCustomHashMap;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -23,11 +27,23 @@ import org.jetbrains.annotations.Nullable;
  * What a terminal reaches through its pipes, nearest first. Found again for each use, from the cached routes of the
  * pipes: it never holds an inventory that is gone or unloaded.
  *
- * <p>Furnaces are not storage, whatever the mod: their items are left alone.
+ * <p>Furnaces, whatever the mod, and our crafting tables are not storage: their items are left alone.
  */
 // ponytail: a modded inventory made of several blocks is listed once per connected block; only ours and vanilla's
 // merge.
-final class CentralNetwork {
+public final class CentralNetwork {
+    static final Hash.Strategy<ItemStack> SAME_ITEM = new Hash.Strategy<>() {
+        @Override
+        public int hashCode(@Nullable ItemStack stack) {
+            return ItemStack.hashItemAndComponents(stack);
+        }
+
+        @Override
+        public boolean equals(@Nullable ItemStack a, @Nullable ItemStack b) {
+            return a == b || a != null && b != null && ItemStack.isSameItemSameComponents(a, b);
+        }
+    };
+
     /**
      * @param side the side its pipe touches
      * @param output whether the pipe puts items into it, rather than takes them out
@@ -37,13 +53,14 @@ final class CentralNetwork {
     private final ServerLevel level;
     private final List<Storage> storages = new ArrayList<>();
     private final List<FurnaceBlockEntity> furnaces = new ArrayList<>();
+    private final List<CraftingTableBlockEntity> tables = new ArrayList<>();
     private boolean full;
 
     private CentralNetwork(ServerLevel level) {
         this.level = level;
     }
 
-    /** @param limit maximum number of inventories, and of furnaces */
+    /** @param limit maximum number of inventories, of furnaces and of crafting tables */
     static CentralNetwork find(ServerLevel level, BlockPos central, int limit) {
         CentralNetwork network = new CentralNetwork(level);
         Set<BlockPos> seen = new HashSet<>();
@@ -78,6 +95,12 @@ final class CentralNetwork {
             }
             return;
         }
+        if (level.getBlockEntity(pos) instanceof CraftingTableBlockEntity table) {
+            if (tables.size() < limit) {
+                tables.add(table);
+            }
+            return;
+        }
         if (full
                 || storages.stream()
                         .anyMatch(storage -> ItemPipeBlockEntity.isSameInventory(level, storage.pos(), pos))) {
@@ -99,6 +122,10 @@ final class CentralNetwork {
         return furnaces;
     }
 
+    List<CraftingTableBlockEntity> tables() {
+        return tables;
+    }
+
     /** Whether inventories are left out because of the limit. */
     boolean isFull() {
         return full;
@@ -113,14 +140,28 @@ final class CentralNetwork {
     }
 
     /** @param only the only inventory to read, or null for all of them */
-    void forEachStack(@Nullable BlockPos only, ObjLongConsumer<ItemStack> consumer) {
+    private void forEachStack(@Nullable BlockPos only, ObjLongConsumer<ItemStack> consumer) {
         for (Storage storage : storages(only)) {
             ItemTransfer.INSTANCE.forEachStack(level, storage.pos(), storage.side(), consumer);
         }
     }
 
+    /** How many of each item there are. */
+    public Object2LongMap<ItemStack> count(@Nullable BlockPos only) {
+        Object2LongOpenCustomHashMap<ItemStack> counts = new Object2LongOpenCustomHashMap<>(SAME_ITEM);
+        forEachStack(only, (stack, count) -> {
+            if (counts.containsKey(stack)) {
+                counts.addTo(stack, count);
+            } else {
+                // The stack of the inventory changes with it.
+                counts.put(stack.copyWithCount(1), count);
+            }
+        });
+        return counts;
+    }
+
     /** @return how many items were taken */
-    int extract(@Nullable BlockPos only, ItemStack item, int count) {
+    public int extract(@Nullable BlockPos only, ItemStack item, int count) {
         int taken = 0;
         for (Storage storage : storages(only)) {
             if (taken >= count) {
@@ -137,7 +178,7 @@ final class CentralNetwork {
      *
      * @return how many items were put away; the given stack does not change
      */
-    int insert(@Nullable BlockPos only, ItemStack stack) {
+    public int insert(@Nullable BlockPos only, ItemStack stack) {
         List<Storage> targets = storages(only);
         int left = stack.getCount();
         for (int pass = 0; pass < 3; pass++) {

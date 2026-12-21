@@ -12,6 +12,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ItemContainerContents;
 
 public final class ModComponents {
     public static final DataComponentType<ResourceKey<Material>> MATERIAL =
@@ -34,11 +35,19 @@ public final class ModComponents {
             .networkSynchronized(GlobalPos.STREAM_CODEC)
             .build();
 
+    /** Grid of a recipe module, then what it crafts. */
+    public static final DataComponentType<ItemContainerContents> RECIPE =
+            DataComponentType.<ItemContainerContents>builder()
+                    .persistent(ItemContainerContents.CODEC)
+                    .networkSynchronized(ItemContainerContents.STREAM_CODEC)
+                    .build();
+
     private ModComponents() {}
 
     public static void register(BiConsumer<ResourceLocation, DataComponentType<?>> registry) {
         registry.accept(LogiMod.id("material"), MATERIAL);
         registry.accept(LogiMod.id("filter"), FILTER);
         registry.accept(LogiMod.id("link_start"), LINK_START);
+        registry.accept(LogiMod.id("recipe"), RECIPE);
     }
 }

@@ -3,6 +3,7 @@ package fr.perret.logimod.registry;
 import fr.perret.logimod.LogiMod;
 import fr.perret.logimod.central.CentralBlockEntity;
 import fr.perret.logimod.chest.ChestBlockEntity;
+import fr.perret.logimod.crafting.CraftingTableBlockEntity;
 import fr.perret.logimod.furnace.FurnaceBlockEntity;
 import fr.perret.logimod.pipe.FluidPipeBlockEntity;
 import fr.perret.logimod.pipe.ItemPipeBlockEntity;
@@ -35,6 +36,11 @@ public final class ModBlockEntities {
                     CentralBlockEntity::new, ModBlocks.CENTRAL)
             .build(null);
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final BlockEntityType<CraftingTableBlockEntity> CRAFTING_TABLE = BlockEntityType.Builder.of(
+                    CraftingTableBlockEntity::new, ModBlocks.CRAFTING_TABLE)
+            .build(null);
+
     private ModBlockEntities() {}
 
     public static void register(BiConsumer<ResourceLocation, BlockEntityType<?>> registry) {
@@ -43,5 +49,6 @@ public final class ModBlockEntities {
         registry.accept(LogiMod.id("fluid_pipe"), FLUID_PIPE);
         registry.accept(LogiMod.id("furnace"), FURNACE);
         registry.accept(LogiMod.id("central"), CENTRAL);
+        registry.accept(LogiMod.id("crafting_table"), CRAFTING_TABLE);
     }
 }
