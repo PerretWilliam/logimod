@@ -179,13 +179,26 @@ class PipeGraphTest {
 
     @Test
     void markedPipesAreListedPerNetwork() {
-        graph.put(at(0, 0, 0), new Pipe(ALL, 0, false, FAST, true));
+        graph.put(at(0, 0, 0), new Pipe(ALL, 0, 0, false, FAST, true));
         pipe(1, 0, 0);
-        graph.put(at(2, 0, 0), new Pipe(ALL, 0, false, FAST, true));
-        graph.put(at(9, 0, 0), new Pipe(ALL, 0, false, FAST, true));
+        graph.put(at(2, 0, 0), new Pipe(ALL, 0, 0, false, FAST, true));
+        graph.put(at(9, 0, 0), new Pipe(ALL, 0, 0, false, FAST, true));
         assertEquals(2, graph.marked(at(1, 0, 0)).size());
 
         pipe(2, 0, 0);
         assertEquals(List.of(at(0, 0, 0)), graph.marked(at(1, 0, 0)));
+    }
+
+    @Test
+    void storagesAlsoListInputs() {
+        PipeGraph graph = new PipeGraph();
+        graph.put(at(0, 0, 0), new Pipe(ALL, 0, false, FAST));
+        graph.put(at(1, 0, 0), new Pipe(ALL, 1, 2, false, FAST, false));
+
+        assertEquals(1, graph.routes(at(0, 0, 0)).size());
+        assertEquals(2, graph.storages(at(0, 0, 0)).size());
+
+        graph.put(at(1, 0, 0), new Pipe(ALL, 0, 2, false, FAST, false));
+        assertEquals(1, graph.storages(at(0, 0, 0)).size());
     }
 }

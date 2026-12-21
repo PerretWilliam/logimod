@@ -144,6 +144,20 @@ public class FurnaceBlockEntity extends AbstractFurnaceBlockEntity implements Ma
         return lavaCapacity() > 0 ? lava : 0;
     }
 
+    /** Progress of the current item. */
+    public int progressPercent() {
+        return percent(DATA_COOKING_PROGRESS, DATA_COOKING_TOTAL_TIME);
+    }
+
+    /** What is left of the current fuel. */
+    public int burnPercent() {
+        return percent(DATA_LIT_TIME, DATA_LIT_DURATION);
+    }
+
+    private int percent(int value, int total) {
+        return Math.clamp(dataAccess.get(value) * 100L / Math.max(1, dataAccess.get(total)), 0, 100);
+    }
+
     /** Vanilla tick, with steps that depend on {@link #stats()}. */
     public static void cookTick(Level level, BlockPos pos, BlockState state, FurnaceBlockEntity furnace) {
         furnace.cook(level, pos, state);

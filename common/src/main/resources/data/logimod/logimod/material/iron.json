@@ -5,6 +5,10 @@
     "slots": 54,
     "module_slots": 1
   },
+  "central": {
+    "inventories": 8,
+    "module_slots": 1
+  },
   "color": "#D8D8D8",
   "furnace": {
     "fuel_multiplier": 1.4,

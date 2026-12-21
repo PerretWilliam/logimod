@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "logimod:block/central",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "logimod:block/central"
+    },
+    "facing=south": {
+      "model": "logimod:block/central",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "logimod:block/central",
+      "y": 270
+    }
+  }
+}

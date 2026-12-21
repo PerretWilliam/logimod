@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
+import java.util.function.ToIntFunction;
 
 /**
  * The loaded pipes of a level and the cached routes between them. A change only drops the cache of the networks it
@@ -31,17 +32,18 @@ public final class PipeGraph {
 
     /**
      * @param connections bit set of the faces connected to another pipe
+     * @param inputs bit set of the faces that take from an inventory or a tank
      * @param outputs bit set of the faces that lead to an inventory or a tank
      * @param bridge whether items only go straight through, without mixing between axes
      * @param marked whether {@link #marked} lists it
      */
-    public record Pipe(int connections, int outputs, boolean bridge, PipeSpeed speed, boolean marked) {
+    public record Pipe(int connections, int inputs, int outputs, boolean bridge, PipeSpeed speed, boolean marked) {
         public Pipe(int connections, int outputs, boolean bridge, PipeSpeed speed) {
-            this(connections, outputs, bridge, speed, false);
+            this(connections, 0, outputs, bridge, speed, false);
         }
     }
 
-    /** The shortest path to an output face. The distance counts every pipe of the path, both ends included. */
+    /** The shortest path to a face that leads to an inventory or a tank. The distance counts every pipe of the path, both ends included. */
     public record Route(long pipe, int face, int distance, PipeSpeed speed) {
         public int interval() {
             return speed.interval(distance);
@@ -53,6 +55,7 @@ public final class PipeGraph {
         private final List<Long> members = new ArrayList<>();
         private final List<Long> marked = new ArrayList<>();
         private final Long2ObjectMap<List<Route>> routes = new Long2ObjectOpenHashMap<>();
+        private final Long2ObjectMap<List<Route>> storages = new Long2ObjectOpenHashMap<>();
     }
 
     private record Step(long pos, int distance, PipeSpeed speed) {}
@@ -87,17 +90,23 @@ public final class PipeGraph {
 
     /** Outputs reachable from a pipe, nearest first. */
     public List<Route> routes(long from) {
-        Pipe start = pipes.get(from);
-        if (start == null || start.bridge()) {
-            return List.of();
-        }
-        Network network = network(from);
-        List<Route> routes = network.routes.get(from);
-        if (routes == null) {
-            routes = findRoutes(from, start);
-            network.routes.put(from, routes);
-        }
-        return routes;
+        return isPipe(from)
+                ? network(from).routes.computeIfAbsent(from, key -> findRoutes(from, Pipe::outputs))
+                : List.of();
+    }
+
+    /** Inputs and outputs reachable from a pipe, nearest first. */
+    public List<Route> storages(long from) {
+        return isPipe(from)
+                ? network(from)
+                        .storages
+                        .computeIfAbsent(from, key -> findRoutes(from, pipe -> pipe.inputs() | pipe.outputs()))
+                : List.of();
+    }
+
+    private boolean isPipe(long pos) {
+        Pipe pipe = pipes.get(pos);
+        return pipe != null && !pipe.bridge();
     }
 
     /** The marked pipes of the network of a pipe, itself included. */
@@ -158,19 +167,19 @@ public final class PipeGraph {
     }
 
     /** Dijkstra rather than a plain breadth-first search, because bridges are longer than pipes. */
-    private List<Route> findRoutes(long from, Pipe start) {
+    private List<Route> findRoutes(long from, ToIntFunction<Pipe> targets) {
         List<Route> routes = new ArrayList<>();
         PriorityQueue<Step> queue = new PriorityQueue<>(Comparator.comparingInt(Step::distance));
         LongSet done = new LongOpenHashSet();
-        queue.add(new Step(from, PIPE_DISTANCE, start.speed()));
+        queue.add(new Step(from, PIPE_DISTANCE, pipes.get(from).speed()));
         while (!queue.isEmpty()) {
             Step step = queue.remove();
             if (!done.add(step.pos())) {
                 continue;
             }
-            int outputs = pipes.get(step.pos()).outputs();
+            int faces = targets.applyAsInt(pipes.get(step.pos()));
             for (int face = 0; face < FACES; face++) {
-                if (has(outputs, face)) {
+                if (has(faces, face)) {
                     routes.add(new Route(step.pos(), face, step.distance(), step.speed()));
                 }
                 Step next = step(step, face);
